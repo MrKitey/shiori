@@ -1,0 +1,172 @@
+use sqlx::SqlitePool;
+use tauri::State;
+
+use crate::commands::{anime, platform, settings, tag};
+use crate::db::AppState;
+use crate::error::{invalid, to_cmd, Result};
+use crate::models::{AnimeQuery, Backup};
+
+const VERSION: i32 = 1;
+
+pub async fn snapshot(pool: &SqlitePool) -> Result<Backup> {
+    let animes = anime::list(
+        pool,
+        AnimeQuery {
+            page: 1,
+            per_page: i32::MAX,
+            ..Default::default()
+        },
+    )
+    .await?;
+    let mut settings: Vec<(String, String)> = settings::all(pool).await?.into_iter().collect();
+    settings.sort();
+    Ok(Backup {
+        version: VERSION,
+        platforms: platform::list(pool).await?,
+        tags: tag::list(pool).await?,
+        animes: animes.items,
+        settings,
+    })
+}
+
+/// Replaces the whole database content with `b`, atomically. Ids are kept so links stay valid.
+pub async fn restore(pool: &SqlitePool, b: Backup) -> Result<()> {
+    if b.version != VERSION {
+        return Err(invalid(format!("unsupported backup version {}", b.version)));
+    }
+    let mut tx = pool.begin().await?;
+    for table in ["anime_tags", "animes", "tags", "platforms", "settings"] {
+        sqlx::query(&format!("DELETE FROM {table}")).execute(&mut *tx).await?;
+    }
+    for p in b.platforms {
+        sqlx::query("INSERT INTO platforms (id, name, url, color) VALUES (?, ?, ?, ?)")
+            .bind(p.id)
+            .bind(p.name)
+            .bind(p.url)
+            .bind(p.color)
+            .execute(&mut *tx)
+            .await?;
+    }
+    for t in b.tags {
+        sqlx::query("INSERT INTO tags (id, name) VALUES (?, ?)")
+            .bind(t.id)
+            .bind(t.name)
+            .execute(&mut *tx)
+            .await?;
+    }
+    for a in b.animes {
+        sqlx::query(
+            "INSERT INTO animes (id, title, title_ja, description, user_comment, rating, image_path, seasons, status, \
+             created_at, updated_at, release_ref_at, release_ref_episode, studio, platform_id) \
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        )
+        .bind(a.id)
+        .bind(a.title)
+        .bind(a.title_ja)
+        .bind(a.description)
+        .bind(a.user_comment)
+        .bind(a.rating)
+        .bind(a.image_path)
+        .bind(a.seasons)
+        .bind(a.status)
+        .bind(a.created_at)
+        .bind(a.updated_at)
+        .bind(a.release_ref_at)
+        .bind(a.release_ref_episode)
+        .bind(a.studio)
+        .bind(a.platform_id)
+        .execute(&mut *tx)
+        .await?;
+        for t in a.tags {
+            sqlx::query("INSERT INTO anime_tags (anime_id, tag_id) VALUES (?, ?)")
+                .bind(a.id)
+                .bind(t.id)
+                .execute(&mut *tx)
+                .await?;
+        }
+    }
+    for (k, v) in b.settings {
+        sqlx::query("INSERT INTO settings (key, value) VALUES (?, ?)")
+            .bind(k)
+            .bind(v)
+            .execute(&mut *tx)
+            .await?;
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
+async fn export(pool: &SqlitePool, dest: &str) -> Result<()> {
+    let json = serde_json::to_vec_pretty(&snapshot(pool).await?)?;
+    std::fs::write(dest, json)?;
+    Ok(())
+}
+
+async fn import(pool: &SqlitePool, src: &str) -> Result<()> {
+    let b: Backup = serde_json::from_slice(&std::fs::read(src)?)?;
+    restore(pool, b).await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn export_data(state: State<'_, AppState>, dest_path: String) -> std::result::Result<(), String> {
+    to_cmd(export(&state.pool, &dest_path).await)
+}
+
+/// Images are not part of the backup: restored animes keep their image file names.
+#[tauri::command]
+#[specta::specta]
+pub async fn import_data(state: State<'_, AppState>, src_path: String) -> std::result::Result<(), String> {
+    to_cmd(import(&state.pool, &src_path).await)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db;
+    use crate::models::{AnimeInput, PlatformInput, Status};
+
+    #[tokio::test]
+    async fn export_then_import_roundtrips() {
+        let pool = db::memory().await;
+        let p = platform::create(
+            &pool,
+            PlatformInput {
+                name: "P".into(),
+                url: Some("https://p.tv".into()),
+                color: "#123456".into(),
+            },
+        )
+        .await
+        .unwrap();
+        let t = tag::create(&pool, "t").await.unwrap();
+        anime::create(
+            &pool,
+            AnimeInput {
+                title: "A".into(),
+                title_ja: Some("エー".into()),
+                description: None,
+                user_comment: None,
+                rating: 4,
+                image_path: None,
+                seasons: 2,
+                status: Status::Completed,
+                release_ref_at: Some("2025-01-06T20:30".into()),
+                release_ref_episode: Some(3),
+                studio: Some("S".into()),
+                platform_id: Some(p.id),
+                tag_ids: vec![t.id],
+            },
+        )
+        .await
+        .unwrap();
+        settings::set(&pool, "language", "en").await.unwrap();
+
+        let json = serde_json::to_string(&snapshot(&pool).await.unwrap()).unwrap();
+        let other = db::memory().await;
+        tag::create(&other, "to be wiped").await.unwrap();
+        restore(&other, serde_json::from_str(&json).unwrap()).await.unwrap();
+        let again = serde_json::to_string(&snapshot(&other).await.unwrap()).unwrap();
+        assert_eq!(json, again);
+    }
+}
