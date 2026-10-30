@@ -1,0 +1,97 @@
+@import "tailwindcss";
+@import "@fontsource/dela-gothic-one/400.css";
+@import "@fontsource/zen-kaku-gothic-new/400.css";
+@import "@fontsource/zen-kaku-gothic-new/500.css";
+@import "@fontsource/zen-kaku-gothic-new/700.css";
+
+/* Thème « Nuit » — see concept.md */
+@theme {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-surface-100: #14121a;
+  --color-surface-200: #1f1c28;
+  --color-line: #3a3547;
+  --color-ink: #f2eef8;
+  --color-ink-muted: #a8a1b8;
+  --color-brand: #ff6b8b;
+  --color-ink-on-brand: #1a0f14;
+  --color-accent: #ffc94d;
+  --color-watching: #3ed6b8;
+  --color-dropped: #6b6478;
+
+  --font-display: "Dela Gothic One", "Zen Kaku Gothic New", system-ui, sans-serif;
+  --font-sans: "Zen Kaku Gothic New", system-ui, sans-serif;
+}
+
+@utility text-display {
+  font-family: var(--font-display);
+  font-size: 48px;
+  line-height: 52px;
+  font-weight: 400;
+}
+@utility text-title {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 400;
+}
+@utility text-subtitle {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 700;
+}
+@utility text-body {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 400;
+}
+@utility text-counter {
+  font-family: var(--font-sans);
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+@utility text-caption {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+@utility text-label {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 700;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-surface-100 text-ink text-body antialiased;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand;
+  }
+}
+
+@utility field {
+  @apply w-full rounded-md border border-line bg-surface-200 px-3 py-2 text-body text-ink placeholder:text-ink-muted;
+}
+@utility btn {
+  @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-md px-3 py-2 text-caption transition-colors disabled:cursor-default disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-brand text-ink-on-brand hover:brightness-110;
+}
+@utility btn-ghost {
+  @apply btn text-ink hover:bg-surface-200;
+}
+@utility btn-outline {
+  @apply btn border border-line text-ink hover:bg-surface-200;
+}

@@ -1,27 +1,30 @@
 # Plan — Shiori (栞) : librairie de suivi d'animés
 
 ## Contexte
+
 Le dépôt ne contient que `concept.md`. Objectif : créer de zéro une app desktop (Windows + Linux), 100 % locale (sans réseau ni authentification), en FR/EN, pour gérer (CRUD) une collection d'animés avec un planning hebdo des sorties, les derniers ajouts et une bibliothèque paginée et filtrable, avec le thème « Nuit » et la typographie définis dans le concept.
 
 **Première étape d'exécution :** copier ce plan dans `anime-library/PLAN.md`.
 
 ## Stack (validée)
-| Couche | Choix |
-|---|---|
-| Shell desktop | **Tauri 2** (Rust) → MSI/NSIS (Windows), AppImage/deb/rpm (Linux) |
-| Frontend | **React 19 + TypeScript + Vite** |
-| Style | **Tailwind CSS v4** (tokens via `@theme`) + primitives **Radix UI** (Dialog, Select, Popover, DropdownMenu) |
-| Icônes | `lucide-react` |
-| Données | **SQLite** côté Rust via `sqlx` (runtime queries + `sqlx::migrate!`) ; types TS générés par **tauri-specta** |
-| État serveur / routing | TanStack Query ; TanStack Router (vues : Accueil, Paramètres) |
-| Formulaires | react-hook-form + zod |
-| i18n | i18next + react-i18next (`fr.json`, `en.json`) ; dates avec `date-fns` (+ locales `fr`, `enUS`) |
-| Polices | `@fontsource/dela-gothic-one`, `@fontsource/zen-kaku-gothic-new` (400/500/700) — auto-hébergées, car l'app est hors ligne (pas de Google Fonts CDN) |
-| Plugins Tauri | `dialog` (choix d'image), `fs` restreint, protocole `asset` pour afficher les images |
-| Tests | Vitest + Testing Library (front), `cargo test` (Rust) |
-| Qualité | Biome (lint + format), clippy, rustfmt |
+
+| Couche                 | Choix                                                                                                                                               |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shell desktop          | **Tauri 2** (Rust) → MSI/NSIS (Windows), AppImage/deb/rpm (Linux)                                                                                   |
+| Frontend               | **React 19 + TypeScript + Vite**                                                                                                                    |
+| Style                  | **Tailwind CSS v4** (tokens via `@theme`) + primitives **Radix UI** (Dialog, Select, Popover, DropdownMenu)                                         |
+| Icônes                 | `lucide-react`                                                                                                                                      |
+| Données                | **SQLite** côté Rust via `sqlx` (runtime queries + `sqlx::migrate!`) ; types TS générés par **tauri-specta**                                        |
+| État serveur / routing | TanStack Query ; TanStack Router (vues : Accueil, Paramètres)                                                                                       |
+| Formulaires            | react-hook-form + zod                                                                                                                               |
+| i18n                   | i18next + react-i18next (`fr.json`, `en.json`) ; dates avec `date-fns` (+ locales `fr`, `enUS`)                                                     |
+| Polices                | `@fontsource/dela-gothic-one`, `@fontsource/zen-kaku-gothic-new` (400/500/700) — auto-hébergées, car l'app est hors ligne (pas de Google Fonts CDN) |
+| Plugins Tauri          | `dialog` (choix d'image), `fs` restreint, protocole `asset` pour afficher les images                                                                |
+| Tests                  | Vitest + Testing Library (front), `cargo test` (Rust)                                                                                               |
+| Qualité                | Biome (lint + format), clippy, rustfmt                                                                                                              |
 
 ## Modèle de données (migrations SQL)
+
 - **platforms** : `id`, `name` (unique), `url`, `color` (hex)
 - **tags** : `id`, `name` (unique)
 - **animes** :
@@ -38,6 +41,7 @@ Le dépôt ne contient que `concept.md`. Objectif : créer de zéro une app desk
 - Index : `created_at`, `status`, `title`.
 
 ## Backend Rust (`src-tauri/`)
+
 - `db.rs` : pool SQLite dans `app_data_dir/shiori.db`, migrations au démarrage.
 - `models.rs` : structs serde + specta (`Anime`, `AnimeInput`, `Platform`, `Tag`, `AnimeQuery`, `Page<T>`).
 - `commands/anime.rs` : `list_animes(query)` (tri, filtres, pagination → `{items,total}`), `recent_animes(limit=5)`, `get_anime`, `create_anime`, `update_anime`, `delete_anime` (supprime aussi l'image), `schedule_candidates()` (status=watching et date de réf. renseignée).
@@ -47,6 +51,7 @@ Le dépôt ne contient que `concept.md`. Objectif : créer de zéro une app desk
 - Génération des bindings TS (`src/bindings.ts`) via tauri-specta en mode debug.
 
 ## Frontend (`src/`)
+
 - `styles/theme.css` : `@theme` Tailwind avec les tokens couleur (`surface-100`, `surface-200`, `line`, `ink`, `ink-muted`, `brand`, `ink-on-brand`, `accent`, `watching`, `dropped`), les familles `display`/`sans` et les utilitaires typo (`text-display`, `text-title`, `text-subtitle`, `text-body`, `text-counter` avec `tabular-nums`, `text-caption`, `text-label`).
 - Couleurs des statuts (correspondance proposée, à valider) : En cours → `watching`, Attente prochaine saison → `accent`, Abandonné → `dropped` (toujours avec son libellé), Terminé → `brand`. Badge en `text-label` avec `ink-on-brand` sur les fonds colorés.
 - `i18n/` : `fr.json`, `en.json` ; langue persistée dans settings, FR par défaut.
@@ -65,6 +70,7 @@ Le dépôt ne contient que `concept.md`. Objectif : créer de zéro une app desk
 - **Paramètres** : CRUD plateformes (nom, URL, sélecteur de couleur) et tags ; langue ; export/import JSON de la base (sauvegarde locale).
 
 ## Arborescence clé
+
 ```
 anime-library/
   PLAN.md
@@ -77,6 +83,7 @@ anime-library/
 ```
 
 ## Ordre d'implémentation
+
 1. Copier ce plan dans `PLAN.md` ; scaffolding `create-tauri-app` (React-TS), Tailwind v4, Biome, polices, thème.
 2. Migrations SQLite + modèles + commandes CRUD Rust + bindings specta.
 3. i18n + layout + Header.
@@ -88,7 +95,49 @@ anime-library/
 9. CI de build Windows/Linux.
 
 ## Vérification
+
 - `pnpm test` : tests Vitest de `schedule.ts` (semaine en cours, référence future, changement d'heure, regroupement par heure) et des composants clés.
 - `cargo test` : CRUD sur une base SQLite en mémoire, tri/filtres/pagination, cascade des tags.
 - `pnpm tauri dev` : parcours manuel — créer plateformes/tags → ajouter 12 animes avec images → vérifier les 5 derniers ajouts, la pagination (2 pages), les tris/filtres, le planning (seuls les animes En cours avec une date ; bon n° d'épisode en naviguant entre les semaines), la bascule FR/EN, la suppression (image effacée), et le fonctionnement réseau coupé.
 - `pnpm tauri build` sous Windows et Linux (CI) : installeurs générés et lancés.
+
+---
+
+## Avancement (mis à jour le 2026-10-30)
+
+### Fait
+| Étape | État | Détails |
+|---|---|---|
+| 1. Scaffolding | ✅ | `package.json` (pnpm), Vite, TS, Biome, Tailwind v4, polices `@fontsource`, `styles/theme.css` (tokens + utilitaires typo + `field`/`btn-*`), icônes générées depuis `public/logo.svg`. Fichiers écrits à la main (pas `create-tauri-app`). |
+| 2. Backend Rust | ✅ | `migrations/0001_init.sql` (avec CHECK), `db.rs`, `models.rs`, `error.rs`, `commands/{anime,platform,tag,image,settings,backup}.rs`. Bindings `src/bindings.ts` générés au lancement debug et par `cargo test export_bindings`. |
+| 3. i18n + layout + Header | ✅ | `i18n/{fr,en}.json`, langue persistée (`settings.language`), routeur TanStack (hash history), `components/Header.tsx`. |
+| 4. Paramètres | ✅ | CRUD plateformes (nom, URL, couleur) et tags, langue, sauvegarde. |
+| 5. Formulaire + images + cartes | ✅ | `AnimeFormDialog`, `TagPicker` (création à la volée), `AnimeDetailDialog`, `AnimeCard`, confirmation de suppression, toasts. |
+| 6. Bibliothèque + derniers ajouts | ✅ | Tris (5 clés, ASC/DESC, dernier tri mémorisé dans `settings.librarySort`), filtres, pagination 10/page avec ellipses. |
+| 7. Planning | ✅ | `lib/schedule.ts` + tests, `WeeklySchedule`. |
+| 8. Export/import JSON + finitions | ✅ | États vides, aria (radios des étoiles, `aria-current`, libellés), focus visible. |
+| 9. CI | ✅ (non exécutée) | `.github/workflows/release.yml` : job `check` (lint, tsc, vitest, fmt, clippy, cargo test) puis build matrice `windows-latest` + `ubuntu-22.04` via `tauri-action` (release brouillon sur tag `v*`, sinon artefacts). |
+
+### Vérifié
+- `cargo test` : 9/9 (CRUD, validation, tri/filtres/pagination, cascade tags / SET NULL plateforme, import/suppression d'image, aller-retour export/import, export des bindings).
+- `cargo clippy --all-targets` : aucun avertissement. `cargo fmt` appliqué.
+- `pnpm test` : 13/13 (`schedule.ts` dont changement d'heure, `WeeklySchedule`, `Pagination`, `Stars`).
+- `pnpm lint`, `tsc`, `pnpm build` : OK.
+- `pnpm tauri dev` : l'app compile et `shiori.exe` démarre (pas de panique au lancement). Aucune interaction testée.
+
+### Écarts par rapport au plan
+- Pas de plugin `fs` : la copie d'images et l'export/import passent par des commandes Rust ; plugins utilisés : `dialog`, `opener` (lien plateforme dans le navigateur).
+- L'export JSON ne contient **pas** les images (seulement leurs noms de fichier).
+- Filtre tags : l'anime doit avoir **tous** les tags choisis (ET).
+- Recherche du header et recherche de la bibliothèque partagent le même paramètre d'URL `?q=`.
+- Commande ajoutée : `discard_image` (supprime les images importées puis abandonnées dans le formulaire).
+- `build.rs` + `windows-app-manifest.xml` : manifeste Common-Controls v6 intégré à tous les binaires, sinon les tests Rust plantent sous Windows (`STATUS_ENTRYPOINT_NOT_FOUND`).
+- Types : ids/nombres en `i32` côté Rust (évite les `bigint` de specta).
+- pnpm installé globalement (`npm i -g pnpm`), corepack étant cassé sur la machine.
+
+### Reste à faire
+- [ ] Parcours manuel `pnpm tauri dev` (section Vérification) : plateformes/tags → 12 animes avec images → 5 derniers ajouts, 2 pages, tris/filtres, planning (n° d'épisode en changeant de semaine), bascule FR/EN, suppression (image effacée), réseau coupé.
+- [ ] Valider la correspondance couleurs ↔ statuts (cf. section Frontend).
+- [ ] `pnpm tauri build` en local et premier passage de la CI (pousser une branche / un tag `v0.1.0`).
+- [x] Commiter le travail.
+- [ ] Optionnel : inclure les images dans la sauvegarde (zip), code-splitting du bundle (~710 kB JS, avertissement Vite), signature des installeurs.
