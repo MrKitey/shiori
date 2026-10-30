@@ -33,11 +33,11 @@ Infos:
 - Librairie icons : Lucide https://lucide.dev/
 
 - HUD:
-  - Header : contenu à determiné
+  - Header : contenu à determiné (Bouton "Add anime" à droite)
   - Main:
     - Planning de sortie épisodes, Dans chaque jour, les épisodes sont triés et regroupés par heure de sortie, Lundi au dimanche, 7 colonnes Titre Jour(Lundi) + date(5 dec.) puis x ligne par colonne en fonction des épisodes, affichage uniquement episode anime en cours et date de sortie valide, pour chaque anime afficher miniature image a gauche(max 50x50px), a droite titre + en dessous Ép.x
     - Afficher les 5 derniers ajouts sur une seule rangée / 5 colonnes, 1 colonne = 1 anime = format Card
-    - Afficher tout les animes(format Card) par tri(à determiner) Alphabetique par defaut, pagination (10 par page, 5 par rangée) + filtres(à déterminer)
+    - Afficher tout les animes(format Card) par tri(tris à determiner) Date ajout DESC par defaut, pagination (10 par page, 5 par rangée) + filtres(à déterminer)
 
 # Couleurs et typographie
 
@@ -65,6 +65,12 @@ Infos:
 | `sans` | `"Zen Kaku Gothic New", system-ui, sans-serif` |
 
 Polices hébergées sur Google Fonts : Dela Gothic One (400), Zen Kaku Gothic New (400, 500, 700).
+
+### Règles d'usage
+
+- `display` / `title` : en-têtes d'écran et de section uniquement, jamais pour du texte courant.
+- `counter` : numéros d'épisode et compteurs `8 / 13`, chiffres tabulaires pour garder l'alignement.
+- `caption` en `ink-muted` pour les métadonnées ; `label` pour les badges de statut.
 
 ### Styles
 
