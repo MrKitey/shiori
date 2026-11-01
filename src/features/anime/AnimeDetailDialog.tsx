@@ -4,6 +4,7 @@ import { format, parseISO } from "date-fns";
 import { ExternalLink, Pencil, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { commands } from "../../bindings";
 import { AnimeImage, Modal, PlatformDot, Stars, StatusBadge } from "../../components/ui";
 import { dateLocale } from "../../i18n";
@@ -27,6 +28,7 @@ export function AnimeDetailDialog({ id, onClose }: { id: number; onClose: () => 
     queryFn: () => unwrap(commands.getAnime(id)),
   });
   const platform = usePlatforms().data?.find((p) => p.id === anime?.platformId);
+  const link = anime?.url ?? platform?.url;
   const fmt = (iso: string, pattern = "PPp") => format(parseISO(iso), pattern, { locale: dateLocale() });
 
   return (
@@ -55,11 +57,13 @@ export function AnimeDetailDialog({ id, onClose }: { id: number; onClose: () => 
                 <Row label={t("anime.platform")}>
                   <span className="inline-flex items-center gap-2">
                     <PlatformDot color={platform.color} />
-                    {platform.url ? (
+                    {link ? (
                       <button
                         type="button"
                         className="inline-flex cursor-pointer items-center gap-1 text-brand underline-offset-2 hover:underline"
-                        onClick={() => platform.url && openUrl(platform.url)}
+                        onClick={() =>
+                          openUrl(link).catch((e) => toast.error(t("common.error", { message: String(e) })))
+                        }
                       >
                         {t("anime.openPlatform", { name: platform.name })} <ExternalLink size={14} />
                       </button>

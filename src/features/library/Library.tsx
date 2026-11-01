@@ -157,7 +157,7 @@ export function Library() {
           </label>
           <select
             id="sort"
-            className="field w-auto py-1.5"
+            className="btn-select"
             value={current.key}
             onChange={(e) => changeSort({ ...current, key: e.target.value as SortKey })}
           >
@@ -202,7 +202,7 @@ export function Library() {
         />
         <select
           aria-label={t("anime.platform")}
-          className="field w-auto py-1.5"
+          className={`btn-select ${filters.platformId != null ? "border-brand" : ""}`}
           value={filters.platformId ?? ""}
           onChange={(e) => update({ platformId: e.target.value ? Number(e.target.value) : null })}
         >
@@ -221,7 +221,7 @@ export function Library() {
         />
         <select
           aria-label={t("library.minRating")}
-          className="field w-auto py-1.5"
+          className={`btn-select ${filters.minRating != null ? "border-brand" : ""}`}
           value={filters.minRating ?? ""}
           onChange={(e) => update({ minRating: e.target.value ? Number(e.target.value) : null })}
         >

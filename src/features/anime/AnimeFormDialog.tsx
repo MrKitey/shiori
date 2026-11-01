@@ -27,6 +27,7 @@ const schema = z.object({
   releaseRefEpisode: z.number().int().min(0).nullable(),
   studio: optionalText,
   platformId: z.number().nullable(),
+  url: optionalText,
   tagIds: z.array(z.number()),
 });
 type FormValues = z.infer<typeof schema>;
@@ -47,6 +48,7 @@ function toValues(a: Anime | null): FormValues {
     releaseRefEpisode: a?.releaseRefEpisode ?? null,
     studio: a?.studio ?? "",
     platformId: a?.platformId ?? null,
+    url: a?.url ?? "",
     tagIds: a?.tags.map((t) => t.id) ?? [],
   };
 }
@@ -58,6 +60,7 @@ function toInput(v: FormValues): AnimeInput {
     description: orNull(v.description),
     userComment: orNull(v.userComment),
     studio: orNull(v.studio),
+    url: orNull(v.url),
     releaseRefAt: orNull(v.releaseRefAt.slice(0, 16)), // drop seconds some pickers add
     releaseRefEpisode: v.releaseRefAt ? (v.releaseRefEpisode ?? 1) : null,
   };
@@ -214,6 +217,12 @@ export function AnimeFormDialog({ anime, onClose }: { anime: Anime | null; onClo
                 </option>
               ))}
             </select>
+          </div>
+          <div className="col-span-2">
+            <label htmlFor="url" className={label}>
+              {t("anime.url")}
+            </label>
+            <input id="url" type="url" placeholder="https://" className="field" {...register("url")} />
           </div>
           <div>
             <span className={label}>{t("anime.rating")}</span>

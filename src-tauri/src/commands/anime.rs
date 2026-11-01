@@ -9,7 +9,7 @@ use crate::error::{invalid, to_cmd, Error, Result};
 use crate::models::{Anime, AnimeInput, AnimeQuery, Page, SortDir, SortKey, Tag};
 
 const COLUMNS: &str = "id, title, title_ja, description, user_comment, rating, image_path, seasons, status, \
-     created_at, updated_at, release_ref_at, release_ref_episode, studio, platform_id";
+     created_at, updated_at, release_ref_at, release_ref_episode, studio, platform_id, url";
 
 /// Julian day of the next (or current-day) occurrence of the reference episode, in local time.
 const NEXT_RELEASE: &str = "(julianday(release_ref_at) + 7 * (CASE \
@@ -58,6 +58,7 @@ fn validate(mut a: AnimeInput) -> Result<AnimeInput> {
     a.description = clean(a.description);
     a.user_comment = clean(a.user_comment);
     a.studio = clean(a.studio);
+    a.url = clean(a.url);
     a.image_path = clean(a.image_path);
     a.tag_ids.sort_unstable();
     a.tag_ids.dedup();
@@ -224,8 +225,8 @@ pub async fn create(pool: &SqlitePool, input: AnimeInput) -> Result<Anime> {
     let mut tx = pool.begin().await?;
     let (id,): (i32,) = sqlx::query_as(
         "INSERT INTO animes (title, title_ja, description, user_comment, rating, image_path, seasons, status, \
-         release_ref_at, release_ref_episode, studio, platform_id) \
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+         release_ref_at, release_ref_episode, studio, platform_id, url) \
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
     )
     .bind(&a.title)
     .bind(&a.title_ja)
@@ -239,6 +240,7 @@ pub async fn create(pool: &SqlitePool, input: AnimeInput) -> Result<Anime> {
     .bind(a.release_ref_episode)
     .bind(&a.studio)
     .bind(a.platform_id)
+    .bind(&a.url)
     .fetch_one(&mut *tx)
     .await?;
     set_tags(&mut tx, id, &a.tag_ids).await?;
@@ -253,7 +255,7 @@ pub async fn update(pool: &SqlitePool, id: i32, input: AnimeInput) -> Result<(An
     let mut tx = pool.begin().await?;
     sqlx::query(
         "UPDATE animes SET title = ?, title_ja = ?, description = ?, user_comment = ?, rating = ?, image_path = ?, \
-         seasons = ?, status = ?, release_ref_at = ?, release_ref_episode = ?, studio = ?, platform_id = ?, \
+         seasons = ?, status = ?, release_ref_at = ?, release_ref_episode = ?, studio = ?, platform_id = ?, url = ?, \
          updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?",
     )
     .bind(&a.title)
@@ -268,6 +270,7 @@ pub async fn update(pool: &SqlitePool, id: i32, input: AnimeInput) -> Result<(An
     .bind(a.release_ref_episode)
     .bind(&a.studio)
     .bind(a.platform_id)
+    .bind(&a.url)
     .bind(id)
     .execute(&mut *tx)
     .await?;
@@ -360,6 +363,7 @@ mod tests {
             release_ref_episode: None,
             studio: None,
             platform_id: None,
+            url: None,
             tag_ids: vec![],
         }
     }
@@ -379,8 +383,10 @@ mod tests {
         let mut i = input("  Frieren ");
         i.tag_ids = vec![t.id, t.id];
         i.studio = Some("  ".into());
+        i.url = Some(" https://x.tv/frieren ".into());
         let a = create(&pool, i).await.unwrap();
         assert_eq!(a.title, "Frieren");
+        assert_eq!(a.url.as_deref(), Some("https://x.tv/frieren"));
         assert_eq!(a.studio, None);
         assert_eq!(a.tags, vec![t.clone()]);
 

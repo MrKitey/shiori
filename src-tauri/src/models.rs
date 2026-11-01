@@ -55,6 +55,8 @@ pub struct Anime {
     pub release_ref_episode: Option<i32>,
     pub studio: Option<String>,
     pub platform_id: Option<i32>,
+    /// Direct link to the anime on its platform.
+    pub url: Option<String>,
     #[sqlx(skip)]
     pub tags: Vec<Tag>,
 }
@@ -74,6 +76,8 @@ pub struct AnimeInput {
     pub release_ref_episode: Option<i32>,
     pub studio: Option<String>,
     pub platform_id: Option<i32>,
+    /// Direct link to the anime on its platform.
+    pub url: Option<String>,
     pub tag_ids: Vec<i32>,
 }
 

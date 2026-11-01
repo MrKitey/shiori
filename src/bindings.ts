@@ -48,6 +48,8 @@ export type AnimeInput_Deserialize = {
 	releaseRefEpisode?: number | null,
 	studio?: string | null,
 	platformId?: number | null,
+	/**  Direct link to the anime on its platform. */
+	url?: string | null,
 	tagIds: number[],
 };
 
@@ -64,6 +66,8 @@ export type AnimeInput_Serialize = {
 	releaseRefEpisode: number | null,
 	studio: string | null,
 	platformId: number | null,
+	/**  Direct link to the anime on its platform. */
+	url: string | null,
 	tagIds: number[],
 };
 
@@ -117,6 +121,8 @@ export type Anime_Deserialize = {
 	releaseRefEpisode?: number | null,
 	studio?: string | null,
 	platformId?: number | null,
+	/**  Direct link to the anime on its platform. */
+	url?: string | null,
 	tags: Tag[],
 };
 
@@ -138,6 +144,8 @@ export type Anime_Serialize = {
 	releaseRefEpisode: number | null,
 	studio: string | null,
 	platformId: number | null,
+	/**  Direct link to the anime on its platform. */
+	url: string | null,
 	tags: Tag[],
 };
 

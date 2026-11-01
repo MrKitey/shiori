@@ -26,6 +26,7 @@ const anime = (id: number, title: string, releaseRefAt: string, releaseRefEpisod
   releaseRefEpisode,
   studio: null,
   platformId: null,
+  url: null,
   tags: [],
 });
 

@@ -95,3 +95,12 @@
 @utility btn-outline {
   @apply btn border border-line text-ink hover:bg-surface-200;
 }
+/* Native <select> styled like the MultiSelect popover triggers (btn-outline + chevron). */
+@utility btn-select {
+  @apply btn-outline appearance-none bg-no-repeat pr-8;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23f2eef8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 0.625rem center;
+  & option {
+    @apply bg-surface-200 text-ink;
+  }
+}

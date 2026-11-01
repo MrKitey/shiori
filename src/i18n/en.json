@@ -27,6 +27,7 @@
     "seasonCount_other": "{{count}} seasons",
     "status": "Status",
     "studio": "Studio",
+    "url": "Link",
     "platform": "Platform",
     "noPlatform": "None",
     "tags": "Tags",
