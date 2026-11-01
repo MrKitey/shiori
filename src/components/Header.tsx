@@ -7,13 +7,15 @@ import { useAnimeDialogs } from "../features/anime/AnimeDialogs";
 import { LANGUAGES } from "../i18n";
 import { unwrap } from "../lib/api";
 
+const FLAGS: Record<(typeof LANGUAGES)[number], string> = { fr: "🇫🇷", en: "🇬🇧" };
+
 export function LanguageSelect({ className = "" }: { className?: string }) {
   const { t, i18n } = useTranslation();
   const save = useMutation({ mutationFn: (lng: string) => unwrap(commands.setSetting("language", lng)) });
   return (
     <select
       aria-label={t("header.language")}
-      className={`field w-auto py-1.5 uppercase ${className}`}
+      className={`btn-select ${className}`}
       value={i18n.language}
       onChange={(e) => {
         i18n.changeLanguage(e.target.value);
@@ -22,7 +24,7 @@ export function LanguageSelect({ className = "" }: { className?: string }) {
     >
       {LANGUAGES.map((l) => (
         <option key={l} value={l}>
-          {l.toUpperCase()}
+          {FLAGS[l]} {l.toUpperCase()}
         </option>
       ))}
     </select>
