@@ -2,12 +2,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import "../../i18n";
-import type { Anime } from "../../lib/api";
+import "@/i18n";
+import type { Anime } from "@/lib/api";
 import { WeeklySchedule } from "./WeeklySchedule";
 
 const show = vi.fn();
-vi.mock("../anime/AnimeDialogs", () => ({ useAnimeDialogs: () => ({ show }) }));
+vi.mock("@/features/anime/AnimeDialogs", () => ({ useAnimeDialogs: () => ({ show }) }));
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (p: string) => `asset://${p}` }));
 
 const anime = (id: number, title: string, releaseRefAt: string, releaseRefEpisode: number): Anime => ({
@@ -25,12 +25,13 @@ const anime = (id: number, title: string, releaseRefAt: string, releaseRefEpisod
   releaseRefAt,
   releaseRefEpisode,
   studio: null,
+  author: null,
   platformId: null,
   url: null,
   tags: [],
 });
 
-vi.mock("../../bindings", () => ({
+vi.mock("@/bindings", () => ({
   commands: {
     listScheduleCandidates: async () => ({
       status: "ok",

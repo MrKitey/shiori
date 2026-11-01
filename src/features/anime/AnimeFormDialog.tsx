@@ -7,9 +7,9 @@ import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { z } from "zod";
-import { commands } from "../../bindings";
-import { AnimeImage, Modal, Stars } from "../../components/ui";
-import { type Anime, type AnimeInput, invalidateAll, STATUSES, unwrap, usePlatforms } from "../../lib/api";
+import { commands } from "@/bindings";
+import { AnimeImage, Modal, Stars } from "@/components/ui";
+import { type Anime, type AnimeInput, invalidateAll, STATUSES, unwrap, usePlatforms } from "@/lib/api";
 import { TagPicker } from "./TagPicker";
 
 const optionalText = z.string().trim();
@@ -26,6 +26,7 @@ const schema = z.object({
   releaseRefAt: z.string(),
   releaseRefEpisode: z.number().int().min(0).nullable(),
   studio: optionalText,
+  author: optionalText,
   platformId: z.number().nullable(),
   url: optionalText,
   tagIds: z.array(z.number()),
@@ -47,6 +48,7 @@ function toValues(a: Anime | null): FormValues {
     releaseRefAt: a?.releaseRefAt ?? "",
     releaseRefEpisode: a?.releaseRefEpisode ?? null,
     studio: a?.studio ?? "",
+    author: a?.author ?? "",
     platformId: a?.platformId ?? null,
     url: a?.url ?? "",
     tagIds: a?.tags.map((t) => t.id) ?? [],
@@ -60,6 +62,7 @@ function toInput(v: FormValues): AnimeInput {
     description: orNull(v.description),
     userComment: orNull(v.userComment),
     studio: orNull(v.studio),
+    author: orNull(v.author),
     url: orNull(v.url),
     releaseRefAt: orNull(v.releaseRefAt.slice(0, 16)), // drop seconds some pickers add
     releaseRefEpisode: v.releaseRefAt ? (v.releaseRefEpisode ?? 1) : null,
@@ -177,7 +180,7 @@ export function AnimeFormDialog({ anime, onClose }: { anime: Anime | null; onClo
               </p>
             )}
           </div>
-          <div>
+          <div className="col-span-2">
             <label htmlFor="titleJa" className={label}>
               {t("anime.titleJa")}
             </label>
@@ -188,6 +191,12 @@ export function AnimeFormDialog({ anime, onClose }: { anime: Anime | null; onClo
               {t("anime.studio")}
             </label>
             <input id="studio" className="field" {...register("studio")} />
+          </div>
+          <div>
+            <label htmlFor="author" className={label}>
+              {t("anime.author")}
+            </label>
+            <input id="author" className="field" {...register("author")} />
           </div>
           <div>
             <label htmlFor="status" className={label}>

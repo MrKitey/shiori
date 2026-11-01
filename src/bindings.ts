@@ -47,6 +47,7 @@ export type AnimeInput_Deserialize = {
 	releaseRefAt?: string | null,
 	releaseRefEpisode?: number | null,
 	studio?: string | null,
+	author?: string | null,
 	platformId?: number | null,
 	/**  Direct link to the anime on its platform. */
 	url?: string | null,
@@ -65,6 +66,7 @@ export type AnimeInput_Serialize = {
 	releaseRefAt: string | null,
 	releaseRefEpisode: number | null,
 	studio: string | null,
+	author: string | null,
 	platformId: number | null,
 	/**  Direct link to the anime on its platform. */
 	url: string | null,
@@ -120,6 +122,7 @@ export type Anime_Deserialize = {
 	releaseRefAt?: string | null,
 	releaseRefEpisode?: number | null,
 	studio?: string | null,
+	author?: string | null,
 	platformId?: number | null,
 	/**  Direct link to the anime on its platform. */
 	url?: string | null,
@@ -143,6 +146,7 @@ export type Anime_Serialize = {
 	releaseRefAt: string | null,
 	releaseRefEpisode: number | null,
 	studio: string | null,
+	author: string | null,
 	platformId: number | null,
 	/**  Direct link to the anime on its platform. */
 	url: string | null,

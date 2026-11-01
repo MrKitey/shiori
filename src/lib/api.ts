@@ -1,11 +1,11 @@
 import { QueryClient, useQuery } from "@tanstack/react-query";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { toast } from "sonner";
-import type * as b from "../bindings";
-import { commands } from "../bindings";
-import i18n from "../i18n";
+import type * as b from "@/bindings";
+import { commands } from "@/bindings";
+import i18n from "@/i18n";
 
-export type { SortDir, SortKey, Status, Tag } from "../bindings";
+export type { SortDir, SortKey, Status, Tag } from "@/bindings";
 // What Rust sends (`_Serialize`) vs what Rust accepts (`_Deserialize`).
 export type Anime = b.Anime_Serialize;
 export type Platform = b.Platform_Serialize;

@@ -5,10 +5,10 @@ import {
   createRouter,
   Outlet,
 } from "@tanstack/react-router";
-import { Header } from "./components/Header";
-import { AnimeDialogsProvider } from "./features/anime/AnimeDialogs";
-import { SettingsPage } from "./features/settings/SettingsPage";
-import { HomePage } from "./routes/HomePage";
+import { Header } from "@/components/Header";
+import { AnimeDialogsProvider } from "@/features/anime/AnimeDialogs";
+import { SettingsPage } from "@/features/settings/SettingsPage";
+import { HomePage } from "@/routes/HomePage";
 
 const rootRoute = createRootRoute({
   component: () => (

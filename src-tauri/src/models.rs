@@ -54,6 +54,7 @@ pub struct Anime {
     pub release_ref_at: Option<String>,
     pub release_ref_episode: Option<i32>,
     pub studio: Option<String>,
+    pub author: Option<String>,
     pub platform_id: Option<i32>,
     /// Direct link to the anime on its platform.
     pub url: Option<String>,
@@ -75,6 +76,7 @@ pub struct AnimeInput {
     pub release_ref_at: Option<String>,
     pub release_ref_episode: Option<i32>,
     pub studio: Option<String>,
+    pub author: Option<String>,
     pub platform_id: Option<i32>,
     /// Direct link to the anime on its platform.
     pub url: Option<String>,

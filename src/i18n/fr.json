@@ -27,6 +27,7 @@
     "seasonCount_other": "{{count}} saisons",
     "status": "Statut",
     "studio": "Studio",
+    "author": "Auteur",
     "url": "Lien",
     "platform": "Plateforme",
     "noPlatform": "Aucune",

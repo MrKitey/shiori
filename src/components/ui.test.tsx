@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import "../i18n";
+import "@/i18n";
 import { Pagination, pageNumbers, Stars } from "./ui";
 
 vi.mock("@tauri-apps/api/core", () => ({ convertFileSrc: (p: string) => p }));

@@ -1,12 +1,12 @@
-import "./styles/theme.css";
+import "@/styles/theme.css";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { Toaster } from "sonner";
+import { queryClient } from "@/lib/api";
 import { commands } from "./bindings";
 import i18n from "./i18n";
-import { queryClient } from "./lib/api";
 import { router } from "./router";
 
 // Apply the saved language before the first render to avoid a flash of French.

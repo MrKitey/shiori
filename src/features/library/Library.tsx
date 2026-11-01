@@ -4,8 +4,9 @@ import { ArrowDownWideNarrow, ArrowUpNarrowWide, Check, ChevronDown, RotateCcw, 
 import { Popover } from "radix-ui";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { commands } from "../../bindings";
-import { Pagination, Section } from "../../components/ui";
+import { commands } from "@/bindings";
+import { Pagination, Section } from "@/components/ui";
+import { AnimeCard } from "@/features/anime/AnimeCard";
 import {
   ANIMES,
   type SortDir,
@@ -16,8 +17,7 @@ import {
   usePlatforms,
   useSettings,
   useTags,
-} from "../../lib/api";
-import { AnimeCard } from "../anime/AnimeCard";
+} from "@/lib/api";
 
 export const PER_PAGE = 10;
 const SORT_KEYS: SortKey[] = ["created_at", "updated_at", "title", "rating", "next_release"];
@@ -113,7 +113,7 @@ export function Library() {
     setPage(1);
   };
   const setSearch = (value: string) => {
-    navigate({ search: (s) => ({ ...s, q: value || undefined }), replace: true });
+    navigate({ search: (s) => ({ ...s, q: value || undefined }), replace: true, resetScroll: false });
   };
 
   const query = {

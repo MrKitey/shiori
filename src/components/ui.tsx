@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight, ImageOff, Star, X } from "lucide-react";
 import { AlertDialog, Dialog } from "radix-ui";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { type Status, useImageUrl } from "../lib/api";
+import { type Status, useImageUrl } from "@/lib/api";
 
 export function Modal({
   open,

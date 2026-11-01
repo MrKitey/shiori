@@ -1,8 +1,8 @@
 import { EllipsisVertical, Pencil, Trash2 } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { useTranslation } from "react-i18next";
-import { AnimeImage, PlatformDot, Stars, StatusBadge } from "../../components/ui";
-import { type Anime, usePlatforms } from "../../lib/api";
+import { AnimeImage, PlatformDot, Stars, StatusBadge } from "@/components/ui";
+import { type Anime, usePlatforms } from "@/lib/api";
 import { useAnimeDialogs } from "./AnimeDialogs";
 
 export function AnimeCard({ anime }: { anime: Anime }) {
@@ -17,7 +17,7 @@ export function AnimeCard({ anime }: { anime: Anime }) {
         onClick={() => dialogs.show(anime.id)}
         className="flex flex-1 cursor-pointer flex-col text-left"
       >
-        <AnimeImage name={anime.imagePath} alt="" className="aspect-[2/3] w-full" />
+        <AnimeImage name={anime.imagePath} alt="" className="aspect-2/3 w-full" />
         <div className="flex flex-1 flex-col gap-1.5 p-3">
           <StatusBadge status={anime.status} />
           <h3 className="line-clamp-2 text-subtitle">{anime.title}</h3>

@@ -1,11 +1,13 @@
-import { useMutation } from "@tanstack/react-query";
-import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { Plus, Search, Settings } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { commands } from "../bindings";
-import { useAnimeDialogs } from "../features/anime/AnimeDialogs";
-import { LANGUAGES } from "../i18n";
-import { unwrap } from "../lib/api";
+import { commands } from "@/bindings";
+import { useAnimeDialogs } from "@/features/anime/AnimeDialogs";
+import { LANGUAGES } from "@/i18n";
+import { ANIMES, unwrap } from "@/lib/api";
+import { AnimeImage } from "./ui";
 
 const FLAGS: Record<(typeof LANGUAGES)[number], string> = { fr: "🇫🇷", en: "🇬🇧" };
 
@@ -34,8 +36,21 @@ export function LanguageSelect({ className = "" }: { className?: string }) {
 export function Header() {
   const { t } = useTranslation();
   const dialogs = useAnimeDialogs();
-  const navigate = useNavigate();
-  const { q = "" } = useSearch({ strict: false });
+  // Independent from the library search: results show in a dropdown, the library is untouched.
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState(false);
+  const query = { search: q.trim(), sort: "title" as const, dir: "asc" as const, perPage: 8 };
+  const { data } = useQuery({
+    queryKey: [ANIMES, "headerSearch", query],
+    queryFn: () => unwrap(commands.listAnimes(query)),
+    enabled: query.search !== "",
+    placeholderData: keepPreviousData,
+  });
+  const pick = (id: number) => {
+    dialogs.show(id);
+    setOpen(false);
+    setQ("");
+  };
 
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-surface-100/95 backdrop-blur">
@@ -57,8 +72,39 @@ export function Header() {
             placeholder={t("header.search")}
             aria-label={t("header.search")}
             value={q}
-            onChange={(e) => navigate({ to: "/", search: { q: e.target.value || undefined }, replace: true })}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setOpen(true);
+            }}
+            onFocus={() => setOpen(true)}
+            onBlur={() => setOpen(false)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setOpen(false);
+              if (e.key === "Enter" && data?.items[0]) pick(data.items[0].id);
+            }}
           />
+          {open && query.search && data && (
+            <ul className="absolute top-full right-0 left-0 z-30 mt-1 max-h-80 overflow-y-auto rounded-md border border-line bg-surface-200 p-1 shadow-xl">
+              {data.items.length === 0 ? (
+                <li className="px-2 py-1.5 text-caption text-ink-muted">{t("library.empty")}</li>
+              ) : (
+                data.items.map((a) => (
+                  <li key={a.id}>
+                    <button
+                      type="button"
+                      // mousedown fires before the input's blur closes the list
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => pick(a.id)}
+                      className="flex w-full cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-left text-caption hover:bg-surface-100"
+                    >
+                      <AnimeImage name={a.imagePath} alt="" thumb className="size-7.5 shrink-0 rounded" />
+                      <span className="truncate">{a.title}</span>
+                    </button>
+                  </li>
+                ))
+              )}
+            </ul>
+          )}
         </div>
         <div className="ml-auto flex items-center gap-2">
           <LanguageSelect />

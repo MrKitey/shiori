@@ -3,8 +3,8 @@ import { Plus, X } from "lucide-react";
 import { Popover } from "radix-ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { commands } from "../../bindings";
-import { type Tag, unwrap, useTags } from "../../lib/api";
+import { commands } from "@/bindings";
+import { type Tag, unwrap, useTags } from "@/lib/api";
 
 /** Multi-select of tags with on-the-fly creation. */
 export function TagPicker({ value, onChange }: { value: number[]; onChange: (ids: number[]) => void }) {
@@ -61,7 +61,7 @@ export function TagPicker({ value, onChange }: { value: number[]; onChange: (ids
           <Popover.Content
             align="start"
             sideOffset={4}
-            className="z-[60] w-64 rounded-md border border-line bg-surface-200 p-2 shadow-xl"
+            className="z-60 w-64 rounded-md border border-line bg-surface-200 p-2 shadow-xl"
           >
             <input
               className="field mb-2 py-1.5"

@@ -5,10 +5,10 @@ import { ExternalLink, Pencil, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { commands } from "../../bindings";
-import { AnimeImage, Modal, PlatformDot, Stars, StatusBadge } from "../../components/ui";
-import { dateLocale } from "../../i18n";
-import { ANIMES, unwrap, usePlatforms } from "../../lib/api";
+import { commands } from "@/bindings";
+import { AnimeImage, Modal, PlatformDot, Stars, StatusBadge } from "@/components/ui";
+import { dateLocale } from "@/i18n";
+import { ANIMES, unwrap, usePlatforms } from "@/lib/api";
 import { useAnimeDialogs } from "./AnimeDialogs";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -38,7 +38,7 @@ export function AnimeDetailDialog({ id, onClose }: { id: number; onClose: () => 
           <AnimeImage
             name={anime.imagePath}
             alt=""
-            className="aspect-[2/3] w-full rounded-md border border-line"
+            className="aspect-2/3 w-full rounded-md border border-line"
           />
           <div className="flex min-w-0 flex-col gap-4">
             {anime.titleJa && (
@@ -53,6 +53,7 @@ export function AnimeDetailDialog({ id, onClose }: { id: number; onClose: () => 
             <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2">
               <Row label={t("anime.seasons")}>{anime.seasons}</Row>
               {anime.studio && <Row label={t("anime.studio")}>{anime.studio}</Row>}
+              {anime.author && <Row label={t("anime.author")}>{anime.author}</Row>}
               {platform && (
                 <Row label={t("anime.platform")}>
                   <span className="inline-flex items-center gap-2">

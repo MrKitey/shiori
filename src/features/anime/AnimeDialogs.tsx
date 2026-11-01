@@ -2,9 +2,9 @@ import { useMutation } from "@tanstack/react-query";
 import { createContext, type ReactNode, useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { commands } from "../../bindings";
-import { ConfirmDialog } from "../../components/ui";
-import { type Anime, invalidateAll, unwrap } from "../../lib/api";
+import { commands } from "@/bindings";
+import { ConfirmDialog } from "@/components/ui";
+import { type Anime, invalidateAll, unwrap } from "@/lib/api";
 import { AnimeDetailDialog } from "./AnimeDetailDialog";
 import { AnimeFormDialog } from "./AnimeFormDialog";
 

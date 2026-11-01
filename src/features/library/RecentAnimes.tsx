@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { commands } from "../../bindings";
-import { Section } from "../../components/ui";
-import { ANIMES, unwrap } from "../../lib/api";
-import { AnimeCard } from "../anime/AnimeCard";
+import { commands } from "@/bindings";
+import { Section } from "@/components/ui";
+import { AnimeCard } from "@/features/anime/AnimeCard";
+import { ANIMES, unwrap } from "@/lib/api";
 
 export function RecentAnimes() {
   const { t } = useTranslation();

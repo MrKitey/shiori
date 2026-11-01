@@ -3,12 +3,12 @@ import { addWeeks, format, isSameDay, isSameWeek } from "date-fns";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { commands } from "../../bindings";
-import { AnimeImage, Section } from "../../components/ui";
-import { dateLocale } from "../../i18n";
-import { ANIMES, unwrap } from "../../lib/api";
-import { buildWeek } from "../../lib/schedule";
-import { useAnimeDialogs } from "../anime/AnimeDialogs";
+import { commands } from "@/bindings";
+import { AnimeImage, Section } from "@/components/ui";
+import { useAnimeDialogs } from "@/features/anime/AnimeDialogs";
+import { dateLocale } from "@/i18n";
+import { ANIMES, unwrap } from "@/lib/api";
+import { buildWeek } from "@/lib/schedule";
 
 export function WeeklySchedule() {
   const { t, i18n } = useTranslation();
@@ -87,7 +87,7 @@ export function WeeklySchedule() {
                               name={item.imagePath}
                               alt=""
                               thumb
-                              className="size-[50px] shrink-0 rounded"
+                              className="size-12.5 shrink-0 rounded"
                             />
                             <span className="min-w-0">
                               <span className="line-clamp-2 text-caption text-ink">{item.title}</span>

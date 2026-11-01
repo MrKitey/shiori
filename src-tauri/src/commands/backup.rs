@@ -57,8 +57,8 @@ pub async fn restore(pool: &SqlitePool, b: Backup) -> Result<()> {
     for a in b.animes {
         sqlx::query(
             "INSERT INTO animes (id, title, title_ja, description, user_comment, rating, image_path, seasons, status, \
-             created_at, updated_at, release_ref_at, release_ref_episode, studio, platform_id, url) \
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+             created_at, updated_at, release_ref_at, release_ref_episode, studio, author, platform_id, url) \
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .bind(a.id)
         .bind(a.title)
@@ -74,6 +74,7 @@ pub async fn restore(pool: &SqlitePool, b: Backup) -> Result<()> {
         .bind(a.release_ref_at)
         .bind(a.release_ref_episode)
         .bind(a.studio)
+        .bind(a.author)
         .bind(a.platform_id)
         .bind(a.url)
         .execute(&mut *tx)
@@ -155,6 +156,7 @@ mod tests {
                 release_ref_at: Some("2025-01-06T20:30".into()),
                 release_ref_episode: Some(3),
                 studio: Some("S".into()),
+                author: Some("Au".into()),
                 platform_id: Some(p.id),
                 url: Some("https://p.tv/a".into()),
                 tag_ids: vec![t.id],

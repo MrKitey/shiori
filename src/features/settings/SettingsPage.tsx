@@ -4,18 +4,11 @@ import { Check, Download, Pencil, Plus, Trash2, Upload, X } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { commands } from "../../bindings";
-import { LanguageSelect } from "../../components/Header";
-import { ConfirmDialog, PlatformDot, Section } from "../../components/ui";
-import i18n from "../../i18n";
-import {
-  invalidateAll,
-  type Platform,
-  type PlatformInput,
-  unwrap,
-  usePlatforms,
-  useTags,
-} from "../../lib/api";
+import { commands } from "@/bindings";
+import { LanguageSelect } from "@/components/Header";
+import { ConfirmDialog, PlatformDot, Section } from "@/components/ui";
+import i18n from "@/i18n";
+import { invalidateAll, type Platform, type PlatformInput, unwrap, usePlatforms, useTags } from "@/lib/api";
 
 const EMPTY_PLATFORM: PlatformInput = { name: "", url: "", color: "#ff6b8b" };
 
