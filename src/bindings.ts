@@ -19,8 +19,12 @@ export const commands = {
 	createTag: (name: string) => typedError<Tag, string>(__TAURI_INVOKE("create_tag", { name })),
 	renameTag: (id: number, name: string) => typedError<Tag, string>(__TAURI_INVOKE("rename_tag", { id, name })),
 	deleteTag: (id: number) => typedError<null, string>(__TAURI_INVOKE("delete_tag", { id })),
+	listVoiceActors: () => typedError<VoiceActor_Serialize[], string>(__TAURI_INVOKE("list_voice_actors")),
+	createVoiceActor: (input: VoiceActorInput_Deserialize) => typedError<VoiceActor_Serialize, string>(__TAURI_INVOKE("create_voice_actor", { input })),
+	updateVoiceActor: (id: number, input: VoiceActorInput_Deserialize) => typedError<VoiceActor_Serialize, string>(__TAURI_INVOKE("update_voice_actor", { id, input })),
+	deleteVoiceActor: (id: number) => typedError<null, string>(__TAURI_INVOKE("delete_voice_actor", { id })),
 	importImage: (srcPath: string) => typedError<string, string>(__TAURI_INVOKE("import_image", { srcPath })),
-	/**  Deletes an image imported in the form but never saved on an anime. */
+	/**  Deletes an image imported in a form but never saved. */
 	discardImage: (name: string) => typedError<null, string>(__TAURI_INVOKE("discard_image", { name })),
 	imagesDir: () => __TAURI_INVOKE<string>("images_dir"),
 	getSettings: () => typedError<{ [key in string]: string }, string>(__TAURI_INVOKE("get_settings")),
@@ -52,6 +56,8 @@ export type AnimeInput_Deserialize = {
 	/**  Direct link to the anime on its platform. */
 	url?: string | null,
 	tagIds: number[],
+	/**  Saved in this order. */
+	characters: CharacterInput_Deserialize[],
 };
 
 export type AnimeInput_Serialize = {
@@ -71,6 +77,8 @@ export type AnimeInput_Serialize = {
 	/**  Direct link to the anime on its platform. */
 	url: string | null,
 	tagIds: number[],
+	/**  Saved in this order. */
+	characters: CharacterInput_Serialize[],
 };
 
 export type AnimeQuery = AnimeQuery_Serialize | AnimeQuery_Deserialize;
@@ -127,6 +135,8 @@ export type Anime_Deserialize = {
 	/**  Direct link to the anime on its platform. */
 	url?: string | null,
 	tags: Tag[],
+	/**  Missing in backups made before characters existed. */
+	characters?: Character_Deserialize[],
 };
 
 export type Anime_Serialize = {
@@ -151,6 +161,38 @@ export type Anime_Serialize = {
 	/**  Direct link to the anime on its platform. */
 	url: string | null,
 	tags: Tag[],
+	/**  Missing in backups made before characters existed. */
+	characters: Character_Serialize[],
+};
+
+export type Character = Character_Serialize | Character_Deserialize;
+
+export type CharacterInput = CharacterInput_Serialize | CharacterInput_Deserialize;
+
+export type CharacterInput_Deserialize = {
+	name: string,
+	imagePath?: string | null,
+	voiceActorId?: number | null,
+};
+
+export type CharacterInput_Serialize = {
+	name: string,
+	imagePath: string | null,
+	voiceActorId: number | null,
+};
+
+export type Character_Deserialize = {
+	id: number,
+	name: string,
+	imagePath?: string | null,
+	voiceActorId?: number | null,
+};
+
+export type Character_Serialize = {
+	id: number,
+	name: string,
+	imagePath: string | null,
+	voiceActorId: number | null,
 };
 
 export type Page<T> = {
@@ -197,6 +239,36 @@ export type Status = "watching" | "completed" | "waiting_next_season" | "dropped
 export type Tag = {
 	id: number,
 	name: string,
+};
+
+export type VoiceActor = VoiceActor_Serialize | VoiceActor_Deserialize;
+
+export type VoiceActorInput = VoiceActorInput_Serialize | VoiceActorInput_Deserialize;
+
+export type VoiceActorInput_Deserialize = {
+	lastName: string,
+	firstName: string,
+	imagePath?: string | null,
+};
+
+export type VoiceActorInput_Serialize = {
+	lastName: string,
+	firstName: string,
+	imagePath: string | null,
+};
+
+export type VoiceActor_Deserialize = {
+	id: number,
+	lastName: string,
+	firstName: string,
+	imagePath?: string | null,
+};
+
+export type VoiceActor_Serialize = {
+	id: number,
+	lastName: string,
+	firstName: string,
+	imagePath: string | null,
 };
 
 /* Tauri Specta runtime */

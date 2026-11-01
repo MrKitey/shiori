@@ -1,6 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import { open as openFile } from "@tauri-apps/plugin-dialog";
 import { ImagePlus, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -8,8 +7,18 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { z } from "zod";
 import { commands } from "@/bindings";
+import { DateTimePicker } from "@/components/DateTimePicker";
 import { AnimeImage, Modal, Stars } from "@/components/ui";
-import { type Anime, type AnimeInput, invalidateAll, STATUSES, unwrap, usePlatforms } from "@/lib/api";
+import {
+  type Anime,
+  type AnimeInput,
+  invalidateAll,
+  pickImage,
+  STATUSES,
+  unwrap,
+  usePlatforms,
+} from "@/lib/api";
+import { CharacterList } from "./CharacterList";
 import { TagPicker } from "./TagPicker";
 
 const optionalText = z.string().trim();
@@ -30,6 +39,13 @@ const schema = z.object({
   platformId: z.number().nullable(),
   url: optionalText,
   tagIds: z.array(z.number()),
+  characters: z.array(
+    z.object({
+      name: z.string().trim().min(1, "anime.characterNameRequired"),
+      imagePath: z.string().nullable(),
+      voiceActorId: z.number().nullable(),
+    }),
+  ),
 });
 type FormValues = z.infer<typeof schema>;
 
@@ -52,6 +68,9 @@ function toValues(a: Anime | null): FormValues {
     platformId: a?.platformId ?? null,
     url: a?.url ?? "",
     tagIds: a?.tags.map((t) => t.id) ?? [],
+    characters:
+      a?.characters.map((c) => ({ name: c.name, imagePath: c.imagePath, voiceActorId: c.voiceActorId })) ??
+      [],
   };
 }
 
@@ -89,8 +108,9 @@ export function AnimeFormDialog({ anime, onClose }: { anime: Anime | null; onClo
   const imagePath = watch("imagePath");
   const status = watch("status");
 
-  const discardUnused = (kept: string | null) => {
-    for (const name of imported.current) if (name !== kept) commands.discardImage(name);
+  // The backend only deletes the files no anime, character or voice actor uses.
+  const discardImported = () => {
+    for (const name of imported.current) commands.discardImage(name);
     imported.current = [];
   };
 
@@ -98,7 +118,7 @@ export function AnimeFormDialog({ anime, onClose }: { anime: Anime | null; onClo
     mutationFn: (input: AnimeInput) =>
       unwrap(anime ? commands.updateAnime(anime.id, input) : commands.createAnime(input)),
     onSuccess: async (saved) => {
-      discardUnused(saved.imagePath);
+      discardImported();
       toast.success(t(anime ? "anime.updated" : "anime.created", { title: saved.title }));
       onClose();
       await invalidateAll();
@@ -106,27 +126,25 @@ export function AnimeFormDialog({ anime, onClose }: { anime: Anime | null; onClo
   });
 
   const close = () => {
-    discardUnused(anime?.imagePath ?? null);
+    discardImported();
     onClose();
   };
 
-  const pickImage = async () => {
-    const file = await openFile({
-      multiple: false,
-      filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "webp", "gif", "bmp"] }],
-    });
-    if (!file) return;
+  const importImage = async (apply: (name: string) => void) => {
     setImporting(true);
     try {
-      const name = await unwrap(commands.importImage(file));
+      const name = await pickImage();
+      if (!name) return;
       imported.current.push(name);
-      setValue("imagePath", name, { shouldDirty: true });
+      apply(name);
     } catch (e) {
       toast.error(t("common.error", { message: (e as Error).message }));
     } finally {
       setImporting(false);
     }
   };
+
+  const chooseCover = () => importImage((name) => setValue("imagePath", name, { shouldDirty: true }));
 
   const label = "mb-1 block text-caption text-ink-muted";
 
@@ -142,12 +160,21 @@ export function AnimeFormDialog({ anime, onClose }: { anime: Anime | null; onClo
         className="grid grid-cols-[180px_1fr] gap-6"
       >
         <div className="flex flex-col gap-2">
-          <AnimeImage
-            name={imagePath}
-            alt={t("anime.image")}
-            className="aspect-[2/3] w-full rounded-md border border-line"
-          />
-          <button type="button" className="btn-outline" onClick={pickImage} disabled={importing}>
+          <button
+            type="button"
+            className="cursor-pointer rounded-md hover:brightness-110 disabled:cursor-wait"
+            onClick={chooseCover}
+            disabled={importing}
+            aria-label={t("anime.chooseImage")}
+            title={t("anime.chooseImage")}
+          >
+            <AnimeImage
+              name={imagePath}
+              alt={t("anime.image")}
+              className="aspect-[2/3] w-full rounded-md border border-line"
+            />
+          </button>
+          <button type="button" className="btn-outline" onClick={chooseCover} disabled={importing}>
             <ImagePlus size={16} /> {t("anime.chooseImage")}
           </button>
           {imagePath && (
@@ -262,11 +289,12 @@ export function AnimeFormDialog({ anime, onClose }: { anime: Anime | null; onClo
               <label htmlFor="releaseRefAt" className={label}>
                 {t("anime.releaseRefAt")}
               </label>
-              <input
-                id="releaseRefAt"
-                type="datetime-local"
-                className="field"
-                {...register("releaseRefAt")}
+              <Controller
+                control={control}
+                name="releaseRefAt"
+                render={({ field }) => (
+                  <DateTimePicker id="releaseRefAt" value={field.value} onChange={field.onChange} />
+                )}
               />
             </div>
             <div>
@@ -290,6 +318,21 @@ export function AnimeFormDialog({ anime, onClose }: { anime: Anime | null; onClo
               name="tagIds"
               render={({ field }) => <TagPicker value={field.value} onChange={field.onChange} />}
             />
+          </div>
+          <div className="col-span-2">
+            <span className={label}>{t("anime.characters")}</span>
+            <Controller
+              control={control}
+              name="characters"
+              render={({ field }) => (
+                <CharacterList value={field.value} onChange={field.onChange} onPickImage={importImage} />
+              )}
+            />
+            {errors.characters && (
+              <p role="alert" className="mt-1 text-caption text-brand">
+                {t("anime.characterNameRequired")}
+              </p>
+            )}
           </div>
           <div className="col-span-2">
             <label htmlFor="description" className={label}>

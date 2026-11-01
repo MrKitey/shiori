@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { commands } from "@/bindings";
 import { AnimeImage, Modal, PlatformDot, Stars, StatusBadge } from "@/components/ui";
 import { dateLocale } from "@/i18n";
-import { ANIMES, unwrap, usePlatforms } from "@/lib/api";
+import { ANIMES, unwrap, usePlatforms, useVoiceActors, voiceActorName } from "@/lib/api";
 import { useAnimeDialogs } from "./AnimeDialogs";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -28,6 +28,7 @@ export function AnimeDetailDialog({ id, onClose }: { id: number; onClose: () => 
     queryFn: () => unwrap(commands.getAnime(id)),
   });
   const platform = usePlatforms().data?.find((p) => p.id === anime?.platformId);
+  const voiceActors = useVoiceActors().data ?? [];
   const link = anime?.url ?? platform?.url;
   const fmt = (iso: string, pattern = "PPp") => format(parseISO(iso), pattern, { locale: dateLocale() });
 
@@ -101,6 +102,35 @@ export function AnimeDetailDialog({ id, onClose }: { id: number; onClose: () => 
               <Row label={t("anime.createdAt")}>{fmt(anime.createdAt)}</Row>
               <Row label={t("anime.updatedAt")}>{fmt(anime.updatedAt)}</Row>
             </dl>
+            {anime.characters.length > 0 && (
+              <div>
+                <h3 className="mb-2 text-caption text-ink-muted">{t("anime.characters")}</h3>
+                <ul className="flex flex-col gap-2">
+                  {anime.characters.map((c) => {
+                    const va = voiceActors.find((v) => v.id === c.voiceActorId);
+                    return (
+                      <li key={c.id} className="flex items-center gap-2 rounded-md border border-line p-2">
+                        <AnimeImage name={c.imagePath} alt="" thumb className="size-10 shrink-0 rounded" />
+                        <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                        {va && (
+                          <>
+                            <span className="min-w-0 flex-1 truncate text-right text-ink-muted">
+                              {voiceActorName(va)}
+                            </span>
+                            <AnimeImage
+                              name={va.imagePath}
+                              alt=""
+                              thumb
+                              className="size-10 shrink-0 rounded"
+                            />
+                          </>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
             {anime.description && <p className="whitespace-pre-line">{anime.description}</p>}
             {anime.userComment && (
               <blockquote className="border-l-2 border-brand pl-3 whitespace-pre-line text-ink-muted italic">

@@ -1,7 +1,7 @@
 use sqlx::SqlitePool;
 use tauri::State;
 
-use crate::commands::{anime, platform, settings, tag};
+use crate::commands::{anime, platform, settings, tag, voice_actor};
 use crate::db::AppState;
 use crate::error::{invalid, to_cmd, Result};
 use crate::models::{AnimeQuery, Backup};
@@ -24,6 +24,7 @@ pub async fn snapshot(pool: &SqlitePool) -> Result<Backup> {
         version: VERSION,
         platforms: platform::list(pool).await?,
         tags: tag::list(pool).await?,
+        voice_actors: voice_actor::list(pool).await?,
         animes: animes.items,
         settings,
     })
@@ -35,7 +36,15 @@ pub async fn restore(pool: &SqlitePool, b: Backup) -> Result<()> {
         return Err(invalid(format!("unsupported backup version {}", b.version)));
     }
     let mut tx = pool.begin().await?;
-    for table in ["anime_tags", "animes", "tags", "platforms", "settings"] {
+    for table in [
+        "anime_tags",
+        "characters",
+        "animes",
+        "voice_actors",
+        "tags",
+        "platforms",
+        "settings",
+    ] {
         sqlx::query(&format!("DELETE FROM {table}")).execute(&mut *tx).await?;
     }
     for p in b.platforms {
@@ -51,6 +60,15 @@ pub async fn restore(pool: &SqlitePool, b: Backup) -> Result<()> {
         sqlx::query("INSERT INTO tags (id, name) VALUES (?, ?)")
             .bind(t.id)
             .bind(t.name)
+            .execute(&mut *tx)
+            .await?;
+    }
+    for v in b.voice_actors {
+        sqlx::query("INSERT INTO voice_actors (id, last_name, first_name, image_path) VALUES (?, ?, ?, ?)")
+            .bind(v.id)
+            .bind(v.last_name)
+            .bind(v.first_name)
+            .bind(v.image_path)
             .execute(&mut *tx)
             .await?;
     }
@@ -79,6 +97,20 @@ pub async fn restore(pool: &SqlitePool, b: Backup) -> Result<()> {
         .bind(a.url)
         .execute(&mut *tx)
         .await?;
+        for (position, c) in a.characters.into_iter().enumerate() {
+            sqlx::query(
+                "INSERT INTO characters (id, anime_id, position, name, image_path, voice_actor_id) \
+                 VALUES (?, ?, ?, ?, ?, ?)",
+            )
+            .bind(c.id)
+            .bind(a.id)
+            .bind(position as i32)
+            .bind(c.name)
+            .bind(c.image_path)
+            .bind(c.voice_actor_id)
+            .execute(&mut *tx)
+            .await?;
+        }
         for t in a.tags {
             sqlx::query("INSERT INTO anime_tags (anime_id, tag_id) VALUES (?, ?)")
                 .bind(a.id)
@@ -126,7 +158,7 @@ pub async fn import_data(state: State<'_, AppState>, src_path: String) -> std::r
 mod tests {
     use super::*;
     use crate::db;
-    use crate::models::{AnimeInput, PlatformInput, Status};
+    use crate::models::{AnimeInput, CharacterInput, PlatformInput, Status, VoiceActorInput};
 
     #[tokio::test]
     async fn export_then_import_roundtrips() {
@@ -142,6 +174,16 @@ mod tests {
         .await
         .unwrap();
         let t = tag::create(&pool, "t").await.unwrap();
+        let v = voice_actor::create(
+            &pool,
+            VoiceActorInput {
+                last_name: "L".into(),
+                first_name: "F".into(),
+                image_path: Some("v.webp".into()),
+            },
+        )
+        .await
+        .unwrap();
         anime::create(
             &pool,
             AnimeInput {
@@ -160,6 +202,11 @@ mod tests {
                 platform_id: Some(p.id),
                 url: Some("https://p.tv/a".into()),
                 tag_ids: vec![t.id],
+                characters: vec![CharacterInput {
+                    name: "C".into(),
+                    image_path: None,
+                    voice_actor_id: Some(v.id),
+                }],
             },
         )
         .await

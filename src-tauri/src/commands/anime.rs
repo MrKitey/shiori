@@ -3,10 +3,10 @@ use std::collections::HashMap;
 use sqlx::{QueryBuilder, Sqlite, SqlitePool};
 use tauri::State;
 
-use crate::commands::image::remove_image;
+use crate::commands::image::{check_image, remove_unused};
 use crate::db::{clean, AppState};
 use crate::error::{invalid, to_cmd, Error, Result};
-use crate::models::{Anime, AnimeInput, AnimeQuery, Page, SortDir, SortKey, Tag};
+use crate::models::{Anime, AnimeInput, AnimeQuery, Character, CharacterInput, Page, SortDir, SortKey, Tag};
 
 const COLUMNS: &str = "id, title, title_ja, description, user_comment, rating, image_path, seasons, status, \
      created_at, updated_at, release_ref_at, release_ref_episode, studio, author, platform_id, url";
@@ -48,11 +48,14 @@ fn validate(mut a: AnimeInput) -> Result<AnimeInput> {
     if a.release_ref_at.as_deref().is_some_and(|s| !is_local_datetime(s)) {
         return Err(invalid("release date must be YYYY-MM-DDTHH:MM"));
     }
-    if let Some(img) = &a.image_path {
-        // Only bare file names produced by import_image are allowed.
-        if img.contains(['/', '\\']) || img.contains("..") {
-            return Err(invalid("invalid image path"));
+    check_image(&a.image_path)?;
+    for c in &mut a.characters {
+        c.name = c.name.trim().to_string();
+        if c.name.is_empty() {
+            return Err(invalid("character name is required"));
         }
+        check_image(&c.image_path)?;
+        c.image_path = clean(c.image_path.take());
     }
     a.title_ja = clean(a.title_ja);
     a.description = clean(a.description);
@@ -66,7 +69,15 @@ fn validate(mut a: AnimeInput) -> Result<AnimeInput> {
     Ok(a)
 }
 
-async fn attach_tags(pool: &SqlitePool, animes: &mut [Anime]) -> Result<()> {
+#[derive(sqlx::FromRow)]
+struct CharacterRow {
+    anime_id: i32,
+    #[sqlx(flatten)]
+    character: Character,
+}
+
+/// Fills `tags` and `characters`, which live in their own tables.
+async fn attach(pool: &SqlitePool, animes: &mut [Anime]) -> Result<()> {
     if animes.is_empty() {
         return Ok(());
     }
@@ -85,6 +96,23 @@ async fn attach_tags(pool: &SqlitePool, animes: &mut [Anime]) -> Result<()> {
     }
     for a in animes.iter_mut() {
         a.tags = by_anime.remove(&a.id).unwrap_or_default();
+    }
+
+    let mut qb = QueryBuilder::<Sqlite>::new(
+        "SELECT anime_id, id, name, image_path, voice_actor_id FROM characters WHERE anime_id IN (",
+    );
+    let mut sep = qb.separated(", ");
+    for a in animes.iter() {
+        sep.push_bind(a.id);
+    }
+    qb.push(") ORDER BY position, id");
+    let rows: Vec<CharacterRow> = qb.build_query_as().fetch_all(pool).await?;
+    let mut by_anime: HashMap<i32, Vec<Character>> = HashMap::new();
+    for r in rows {
+        by_anime.entry(r.anime_id).or_default().push(r.character);
+    }
+    for a in animes.iter_mut() {
+        a.characters = by_anime.remove(&a.id).unwrap_or_default();
     }
     Ok(())
 }
@@ -171,7 +199,7 @@ pub async fn list(pool: &SqlitePool, mut q: AnimeQuery) -> Result<Page<Anime>> {
         .push(" OFFSET ")
         .push_bind((page - 1) * per_page);
     let mut items: Vec<Anime> = qb.build_query_as().fetch_all(pool).await?;
-    attach_tags(pool, &mut items).await?;
+    attach(pool, &mut items).await?;
     Ok(Page { items, total })
 }
 
@@ -182,7 +210,7 @@ pub async fn recent(pool: &SqlitePool, limit: i32) -> Result<Vec<Anime>> {
     .bind(limit.clamp(1, 50))
     .fetch_all(pool)
     .await?;
-    attach_tags(pool, &mut items).await?;
+    attach(pool, &mut items).await?;
     Ok(items)
 }
 
@@ -192,7 +220,7 @@ pub async fn schedule_candidates(pool: &SqlitePool) -> Result<Vec<Anime>> {
     ))
     .fetch_all(pool)
     .await?;
-    attach_tags(pool, &mut items).await?;
+    attach(pool, &mut items).await?;
     Ok(items)
 }
 
@@ -202,7 +230,7 @@ pub async fn get(pool: &SqlitePool, id: i32) -> Result<Anime> {
         .fetch_optional(pool)
         .await?
         .ok_or(Error::NotFound)?;
-    attach_tags(pool, std::slice::from_mut(&mut a)).await?;
+    attach(pool, std::slice::from_mut(&mut a)).await?;
     Ok(a)
 }
 
@@ -219,6 +247,35 @@ async fn set_tags(tx: &mut sqlx::SqliteConnection, anime_id: i32, tag_ids: &[i32
             .await?;
     }
     Ok(())
+}
+
+async fn set_characters(tx: &mut sqlx::SqliteConnection, anime_id: i32, chars: &[CharacterInput]) -> Result<()> {
+    sqlx::query("DELETE FROM characters WHERE anime_id = ?")
+        .bind(anime_id)
+        .execute(&mut *tx)
+        .await?;
+    for (position, c) in chars.iter().enumerate() {
+        sqlx::query(
+            "INSERT INTO characters (anime_id, position, name, image_path, voice_actor_id) VALUES (?, ?, ?, ?, ?)",
+        )
+        .bind(anime_id)
+        .bind(position as i32)
+        .bind(&c.name)
+        .bind(&c.image_path)
+        .bind(c.voice_actor_id)
+        .execute(&mut *tx)
+        .await?;
+    }
+    Ok(())
+}
+
+/// Every image file an anime references.
+fn images_of(a: &Anime) -> Vec<String> {
+    a.image_path
+        .iter()
+        .chain(a.characters.iter().filter_map(|c| c.image_path.as_ref()))
+        .cloned()
+        .collect()
 }
 
 pub async fn create(pool: &SqlitePool, input: AnimeInput) -> Result<Anime> {
@@ -246,12 +303,13 @@ pub async fn create(pool: &SqlitePool, input: AnimeInput) -> Result<Anime> {
     .fetch_one(&mut *tx)
     .await?;
     set_tags(&mut tx, id, &a.tag_ids).await?;
+    set_characters(&mut tx, id, &a.characters).await?;
     tx.commit().await?;
     get(pool, id).await
 }
 
-/// Returns the updated anime and the image file it no longer uses, if any.
-pub async fn update(pool: &SqlitePool, id: i32, input: AnimeInput) -> Result<(Anime, Option<String>)> {
+/// Returns the updated anime and the image files it no longer uses.
+pub async fn update(pool: &SqlitePool, id: i32, input: AnimeInput) -> Result<(Anime, Vec<String>)> {
     let a = validate(input)?;
     let old = get(pool, id).await?;
     let mut tx = pool.begin().await?;
@@ -278,18 +336,26 @@ pub async fn update(pool: &SqlitePool, id: i32, input: AnimeInput) -> Result<(An
     .execute(&mut *tx)
     .await?;
     set_tags(&mut tx, id, &a.tag_ids).await?;
+    set_characters(&mut tx, id, &a.characters).await?;
     tx.commit().await?;
-    let stale = old.image_path.filter(|p| a.image_path.as_ref() != Some(p));
-    Ok((get(pool, id).await?, stale))
+    let new = get(pool, id).await?;
+    let kept = images_of(&new);
+    let stale = images_of(&old).into_iter().filter(|p| !kept.contains(p)).collect();
+    Ok((new, stale))
 }
 
-/// Returns the image file the deleted anime used, if any.
-pub async fn delete(pool: &SqlitePool, id: i32) -> Result<Option<String>> {
-    let img: Option<(Option<String>,)> = sqlx::query_as("DELETE FROM animes WHERE id = ? RETURNING image_path")
+/// Returns the image files the deleted anime and its characters used.
+pub async fn delete(pool: &SqlitePool, id: i32) -> Result<Vec<String>> {
+    let images = match get(pool, id).await {
+        Ok(a) => images_of(&a),
+        Err(Error::NotFound) => return Ok(vec![]),
+        Err(e) => return Err(e),
+    };
+    sqlx::query("DELETE FROM animes WHERE id = ?")
         .bind(id)
-        .fetch_optional(pool)
+        .execute(pool)
         .await?;
-    Ok(img.and_then(|(p,)| p))
+    Ok(images)
 }
 
 #[tauri::command]
@@ -330,19 +396,15 @@ pub async fn update_anime(
     input: AnimeInput,
 ) -> std::result::Result<Anime, String> {
     let (anime, stale) = to_cmd(update(&state.pool, id, input).await)?;
-    if let Some(name) = stale {
-        remove_image(&state.images_dir, &name);
-    }
+    remove_unused(&state, stale).await?;
     Ok(anime)
 }
 
 #[tauri::command]
 #[specta::specta]
 pub async fn delete_anime(state: State<'_, AppState>, id: i32) -> std::result::Result<(), String> {
-    if let Some(name) = to_cmd(delete(&state.pool, id).await)? {
-        remove_image(&state.images_dir, &name);
-    }
-    Ok(())
+    let images = to_cmd(delete(&state.pool, id).await)?;
+    remove_unused(&state, images).await
 }
 
 #[cfg(test)]
@@ -369,6 +431,7 @@ mod tests {
             platform_id: None,
             url: None,
             tag_ids: vec![],
+            characters: vec![],
         }
     }
 
@@ -401,12 +464,12 @@ mod tests {
         let (a2, stale) = update(&pool, a.id, u).await.unwrap();
         assert_eq!(a2.title, "Frieren 2");
         assert!(a2.tags.is_empty());
-        assert_eq!(stale, None);
+        assert!(stale.is_empty());
 
         let (_, stale) = update(&pool, a.id, input("Frieren 3")).await.unwrap();
-        assert_eq!(stale.as_deref(), Some("x.webp"));
+        assert_eq!(stale, vec!["x.webp"]);
 
-        assert_eq!(delete(&pool, a.id).await.unwrap(), None);
+        assert!(delete(&pool, a.id).await.unwrap().is_empty());
         assert!(matches!(get(&pool, a.id).await, Err(Error::NotFound)));
     }
 

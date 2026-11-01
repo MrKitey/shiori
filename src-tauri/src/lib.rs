@@ -6,7 +6,7 @@ mod models;
 use tauri::Manager;
 use tauri_specta::{collect_commands, Builder};
 
-use commands::{anime, backup, image, platform, settings, tag};
+use commands::{anime, backup, image, platform, settings, tag, voice_actor};
 
 fn specta_builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new().commands(collect_commands![
@@ -25,6 +25,10 @@ fn specta_builder() -> Builder<tauri::Wry> {
         tag::create_tag,
         tag::rename_tag,
         tag::delete_tag,
+        voice_actor::list_voice_actors,
+        voice_actor::create_voice_actor,
+        voice_actor::update_voice_actor,
+        voice_actor::delete_voice_actor,
         image::import_image,
         image::discard_image,
         image::images_dir,

@@ -1,5 +1,6 @@
 import { QueryClient, useQuery } from "@tanstack/react-query";
 import { convertFileSrc } from "@tauri-apps/api/core";
+import { open as openFile } from "@tauri-apps/plugin-dialog";
 import { toast } from "sonner";
 import type * as b from "@/bindings";
 import { commands } from "@/bindings";
@@ -12,6 +13,8 @@ export type Platform = b.Platform_Serialize;
 export type AnimeInput = b.AnimeInput_Deserialize;
 export type AnimeQuery = b.AnimeQuery_Deserialize;
 export type PlatformInput = b.PlatformInput_Deserialize;
+export type VoiceActor = b.VoiceActor_Serialize;
+export type VoiceActorInput = b.VoiceActorInput_Deserialize;
 
 export const STATUSES = ["watching", "completed", "waiting_next_season", "dropped"] as const;
 
@@ -44,6 +47,21 @@ export function usePlatforms() {
 
 export function useTags() {
   return useQuery({ queryKey: ["tags"], queryFn: () => unwrap(commands.listTags()) });
+}
+
+export function useVoiceActors() {
+  return useQuery({ queryKey: ["voiceActors"], queryFn: () => unwrap(commands.listVoiceActors()) });
+}
+
+export const voiceActorName = (v: VoiceActor) => `${v.firstName} ${v.lastName}`;
+
+/** Asks for an image file and imports it. Returns its stored name, or null when cancelled. */
+export async function pickImage(): Promise<string | null> {
+  const file = await openFile({
+    multiple: false,
+    filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "webp", "gif", "bmp"] }],
+  });
+  return file ? unwrap(commands.importImage(file)) : null;
 }
 
 export function useSettings() {

@@ -9,6 +9,7 @@ import { LanguageSelect } from "@/components/Header";
 import { ConfirmDialog, PlatformDot, Section } from "@/components/ui";
 import i18n from "@/i18n";
 import { invalidateAll, type Platform, type PlatformInput, unwrap, usePlatforms, useTags } from "@/lib/api";
+import { VoiceActorsSection } from "./VoiceActorsSection";
 
 const EMPTY_PLATFORM: PlatformInput = { name: "", url: "", color: "#ff6b8b" };
 
@@ -325,6 +326,7 @@ export function SettingsPage() {
       </Section>
       <PlatformsSection />
       <TagsSection />
+      <VoiceActorsSection />
       <BackupSection />
     </>
   );

@@ -13,6 +13,16 @@
     "dropped": "Abandonné"
   },
   "anime": {
+    "characters": "Personnages",
+    "characterName": "Nom du personnage",
+    "characterNameRequired": "Chaque personnage doit avoir un nom.",
+    "characterImage": "Image de {{name}}",
+    "voiceActor": "Doubleur",
+    "searchVoiceActor": "Rechercher un doubleur…",
+    "noVoiceActorFound": "Aucun doubleur trouvé.",
+    "noVoiceActor": "Aucun doubleur",
+    "addCharacter": "Ajouter un personnage",
+    "removeCharacter": "Retirer {{name}}",
     "title": "Titre",
     "titleJa": "Titre japonais",
     "description": "Description",
@@ -95,6 +105,13 @@
     "nextPage": "Page suivante"
   },
   "settings": {
+    "voiceActors": "Doubleurs",
+    "searchVoiceActor": "Rechercher un doubleur…",
+    "noVoiceActors": "Aucun doubleur.",
+    "lastName": "Nom",
+    "firstName": "Prénom",
+    "addVoiceActor": "Ajouter un doubleur",
+    "confirmDeleteVoiceActor": "Supprimer le doubleur « {{name}} » ? Ses personnages n'auront plus de doubleur.",
     "title": "Paramètres",
     "platforms": "Plateformes",
     "platformName": "Nom",
@@ -117,6 +134,14 @@
     "imported": "Sauvegarde importée",
     "confirmImport": "Importer cette sauvegarde ? Toutes les données actuelles seront remplacées.",
     "saved": "Enregistré"
+  },
+  "date": {
+    "none": "Aucune date",
+    "prevMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "hour": "Heure",
+    "minute": "Minute",
+    "clear": "Effacer"
   },
   "common": { "confirm": "Confirmer", "cancel": "Annuler", "error": "Erreur : {{message}}" }
 }

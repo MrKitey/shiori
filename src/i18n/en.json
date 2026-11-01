@@ -13,6 +13,16 @@
     "dropped": "Dropped"
   },
   "anime": {
+    "characters": "Characters",
+    "characterName": "Character name",
+    "characterNameRequired": "Every character needs a name.",
+    "characterImage": "Image of {{name}}",
+    "voiceActor": "Voice actor",
+    "searchVoiceActor": "Search a voice actor…",
+    "noVoiceActorFound": "No voice actor found.",
+    "noVoiceActor": "No voice actor",
+    "addCharacter": "Add a character",
+    "removeCharacter": "Remove {{name}}",
     "title": "Title",
     "titleJa": "Japanese title",
     "description": "Description",
@@ -95,6 +105,13 @@
     "nextPage": "Next page"
   },
   "settings": {
+    "voiceActors": "Voice actors",
+    "searchVoiceActor": "Search a voice actor…",
+    "noVoiceActors": "No voice actors.",
+    "lastName": "Last name",
+    "firstName": "First name",
+    "addVoiceActor": "Add a voice actor",
+    "confirmDeleteVoiceActor": "Delete the voice actor “{{name}}”? Their characters will have no voice actor.",
     "title": "Settings",
     "platforms": "Platforms",
     "platformName": "Name",
@@ -117,6 +134,14 @@
     "imported": "Backup imported",
     "confirmImport": "Import this backup? All current data will be replaced.",
     "saved": "Saved"
+  },
+  "date": {
+    "none": "No date",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "hour": "Hour",
+    "minute": "Minute",
+    "clear": "Clear"
   },
   "common": { "confirm": "Confirm", "cancel": "Cancel", "error": "Error: {{message}}" }
 }

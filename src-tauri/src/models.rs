@@ -37,6 +37,40 @@ pub struct Tag {
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type, sqlx::FromRow)]
 #[serde(rename_all = "camelCase")]
+pub struct VoiceActor {
+    pub id: i32,
+    pub last_name: String,
+    pub first_name: String,
+    pub image_path: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct VoiceActorInput {
+    pub last_name: String,
+    pub first_name: String,
+    pub image_path: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, sqlx::FromRow)]
+#[serde(rename_all = "camelCase")]
+pub struct Character {
+    pub id: i32,
+    pub name: String,
+    pub image_path: Option<String>,
+    pub voice_actor_id: Option<i32>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CharacterInput {
+    pub name: String,
+    pub image_path: Option<String>,
+    pub voice_actor_id: Option<i32>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type, sqlx::FromRow)]
+#[serde(rename_all = "camelCase")]
 pub struct Anime {
     pub id: i32,
     pub title: String,
@@ -60,6 +94,10 @@ pub struct Anime {
     pub url: Option<String>,
     #[sqlx(skip)]
     pub tags: Vec<Tag>,
+    /// Missing in backups made before characters existed.
+    #[sqlx(skip)]
+    #[serde(default)]
+    pub characters: Vec<Character>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
@@ -81,6 +119,8 @@ pub struct AnimeInput {
     /// Direct link to the anime on its platform.
     pub url: Option<String>,
     pub tag_ids: Vec<i32>,
+    /// Saved in this order.
+    pub characters: Vec<CharacterInput>,
 }
 
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, Type)]
@@ -133,6 +173,9 @@ pub struct Backup {
     pub version: i32,
     pub platforms: Vec<Platform>,
     pub tags: Vec<Tag>,
+    /// Missing in backups made before voice actors existed.
+    #[serde(default)]
+    pub voice_actors: Vec<VoiceActor>,
     pub animes: Vec<Anime>,
     pub settings: Vec<(String, String)>,
 }

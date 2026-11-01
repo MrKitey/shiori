@@ -1,10 +1,11 @@
 use std::path::{Path, PathBuf};
 
 use image::imageops::FilterType;
+use sqlx::SqlitePool;
 use tauri::State;
 
 use crate::db::AppState;
-use crate::error::{to_cmd, Result};
+use crate::error::{invalid, to_cmd, Result};
 
 /// Card size (fits inside, keeps aspect ratio) and square schedule thumbnail size.
 const CARD: (u32, u32) = (480, 720);
@@ -16,6 +17,36 @@ pub fn thumb_name(name: &str) -> String {
 
 fn is_bare_name(name: &str) -> bool {
     !name.contains(['/', '\\']) && !name.contains("..")
+}
+
+/// Only bare file names produced by import_image are allowed.
+pub fn check_image(name: &Option<String>) -> Result<()> {
+    match name {
+        Some(n) if !is_bare_name(n) => Err(invalid("invalid image path")),
+        _ => Ok(()),
+    }
+}
+
+async fn is_used(pool: &SqlitePool, name: &str) -> Result<bool> {
+    let (n,): (i32,) = sqlx::query_as(
+        "SELECT (SELECT COUNT(*) FROM animes WHERE image_path = ?1) \
+         + (SELECT COUNT(*) FROM characters WHERE image_path = ?1) \
+         + (SELECT COUNT(*) FROM voice_actors WHERE image_path = ?1)",
+    )
+    .bind(name)
+    .fetch_one(pool)
+    .await?;
+    Ok(n > 0)
+}
+
+/// Deletes the files no anime, character or voice actor references anymore.
+pub async fn remove_unused(state: &AppState, names: Vec<String>) -> std::result::Result<(), String> {
+    for name in names {
+        if !to_cmd(is_used(&state.pool, &name).await)? {
+            remove_image(&state.images_dir, &name);
+        }
+    }
+    Ok(())
 }
 
 /// Copies `src` into the images directory as `<uuid>.webp` + `<uuid>_thumb.webp`.
@@ -50,19 +81,11 @@ pub async fn import_image(state: State<'_, AppState>, src_path: String) -> std::
         .map_err(|e| e.to_string())?
 }
 
-/// Deletes an image imported in the form but never saved on an anime.
+/// Deletes an image imported in a form but never saved.
 #[tauri::command]
 #[specta::specta]
 pub async fn discard_image(state: State<'_, AppState>, name: String) -> std::result::Result<(), String> {
-    let used: Option<(i32,)> = sqlx::query_as("SELECT id FROM animes WHERE image_path = ?")
-        .bind(&name)
-        .fetch_optional(&state.pool)
-        .await
-        .map_err(|e| e.to_string())?;
-    if used.is_none() {
-        remove_image(&state.images_dir, &name);
-    }
-    Ok(())
+    remove_unused(&state, vec![name]).await
 }
 
 #[tauri::command]
