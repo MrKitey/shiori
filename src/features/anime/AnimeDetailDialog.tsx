@@ -105,25 +105,22 @@ export function AnimeDetailDialog({ id, onClose }: { id: number; onClose: () => 
             {anime.characters.length > 0 && (
               <div>
                 <h3 className="mb-2 text-caption text-ink-muted">{t("anime.characters")}</h3>
-                <ul className="flex flex-col gap-2">
+                <ul className="grid grid-cols-2 gap-2">
                   {anime.characters.map((c) => {
                     const va = voiceActors.find((v) => v.id === c.voiceActorId);
                     return (
                       <li key={c.id} className="flex items-center gap-2 rounded-md border border-line p-2">
                         <AnimeImage name={c.imagePath} alt="" thumb className="size-10 shrink-0 rounded" />
-                        <span className="min-w-0 flex-1 truncate">{c.name}</span>
-                        {va && (
-                          <>
-                            <span className="min-w-0 flex-1 truncate text-right text-ink-muted">
+                        <span className="min-w-0 flex-1 break-words">
+                          <span className="block">{c.name}</span>
+                          {va && (
+                            <span className="block text-right text-caption text-ink-muted">
                               {voiceActorName(va)}
                             </span>
-                            <AnimeImage
-                              name={va.imagePath}
-                              alt=""
-                              thumb
-                              className="size-10 shrink-0 rounded"
-                            />
-                          </>
+                          )}
+                        </span>
+                        {va && (
+                          <AnimeImage name={va.imagePath} alt="" thumb className="size-10 shrink-0 rounded" />
                         )}
                       </li>
                     );
