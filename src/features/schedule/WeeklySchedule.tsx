@@ -71,7 +71,7 @@ export function WeeklySchedule() {
                 </span>
                 <span className="text-caption text-ink-muted">{format(d.date, "d MMM", { locale })}</span>
               </h3>
-              <div className="flex flex-col gap-3 p-2">
+              <div className="flex max-h-105 flex-col gap-3 overflow-y-auto p-2">
                 {d.slots.map((slot) => (
                   <div key={slot.time}>
                     <p className="mb-1 px-1 text-label text-ink-muted tabular-nums">{slot.time}</p>
