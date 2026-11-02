@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands } from "@/bindings";
-import { AnimeImage, Section } from "@/components/ui";
+import { AnimeImage, Section, Tooltip } from "@/components/ui";
 import { useAnimeDialogs } from "@/features/anime/AnimeDialogs";
 import { dateLocale } from "@/i18n";
 import { ANIMES, unwrap } from "@/lib/api";
@@ -78,26 +78,28 @@ export function WeeklySchedule() {
                     <ul className="flex flex-col gap-1">
                       {slot.entries.map(({ item, episode }) => (
                         <li key={item.id}>
-                          <button
-                            type="button"
-                            onClick={() => dialogs.show(item.id)}
-                            className="flex w-full cursor-pointer items-center gap-2 rounded-md p-1 text-left hover:bg-surface-100"
-                          >
-                            <AnimeImage
-                              name={item.imagePath}
-                              alt=""
-                              thumb
-                              className="size-12.5 shrink-0 rounded"
-                            />
-                            <span className="min-w-0">
-                              <span className="line-clamp-2 text-caption text-ink">{item.title}</span>
-                              {episode != null && (
-                                <span className="text-caption text-ink-muted tabular-nums">
-                                  {t("anime.episode", { n: episode })}
-                                </span>
-                              )}
-                            </span>
-                          </button>
+                          <Tooltip content={item.title}>
+                            <button
+                              type="button"
+                              onClick={() => dialogs.show(item.id)}
+                              className="flex w-full cursor-pointer items-center gap-2 rounded-md p-1 text-left hover:bg-surface-100"
+                            >
+                              <AnimeImage
+                                name={item.imagePath}
+                                alt=""
+                                thumb
+                                className="size-12.5 shrink-0 rounded"
+                              />
+                              <span className="min-w-0">
+                                <span className="line-clamp-2 text-caption text-ink">{item.title}</span>
+                                {episode != null && (
+                                  <span className="text-caption text-ink-muted tabular-nums">
+                                    {t("anime.episode", { n: episode })}
+                                  </span>
+                                )}
+                              </span>
+                            </button>
+                          </Tooltip>
                         </li>
                       ))}
                     </ul>

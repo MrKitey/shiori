@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, ImageOff, Star, X } from "lucide-react";
-import { AlertDialog, Dialog } from "radix-ui";
+import { AlertDialog, Dialog, Tooltip as RadixTooltip } from "radix-ui";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { type Status, useImageUrl } from "@/lib/api";
@@ -164,6 +164,26 @@ export function AnimeImage({
     );
   }
   return <img src={src} alt={alt} className={`object-cover ${className}`} loading="lazy" />;
+}
+
+/** Styled hover tooltip. `children` must be a single element that accepts a ref, like a button. */
+export function Tooltip({ content, children }: { content: ReactNode; children: ReactNode }) {
+  return (
+    <RadixTooltip.Provider delayDuration={300}>
+      <RadixTooltip.Root>
+        <RadixTooltip.Trigger asChild>{children}</RadixTooltip.Trigger>
+        <RadixTooltip.Portal>
+          <RadixTooltip.Content
+            side="top"
+            sideOffset={4}
+            className="z-60 max-w-64 rounded-md border border-line bg-surface-200 px-2 py-1 text-caption text-ink shadow-xl"
+          >
+            {content}
+          </RadixTooltip.Content>
+        </RadixTooltip.Portal>
+      </RadixTooltip.Root>
+    </RadixTooltip.Provider>
+  );
 }
 
 export function PlatformDot({ color }: { color: string }) {
