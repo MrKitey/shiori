@@ -4,20 +4,11 @@ use tauri::State;
 use crate::commands::{anime, platform, settings, tag, voice_actor};
 use crate::db::AppState;
 use crate::error::{invalid, to_cmd, Result};
-use crate::models::{AnimeQuery, Backup};
+use crate::models::Backup;
 
 const VERSION: i32 = 1;
 
 pub async fn snapshot(pool: &SqlitePool) -> Result<Backup> {
-    let animes = anime::list(
-        pool,
-        AnimeQuery {
-            page: 1,
-            per_page: i32::MAX,
-            ..Default::default()
-        },
-    )
-    .await?;
     let mut settings: Vec<(String, String)> = settings::all(pool).await?.into_iter().collect();
     settings.sort();
     Ok(Backup {
@@ -25,7 +16,7 @@ pub async fn snapshot(pool: &SqlitePool) -> Result<Backup> {
         platforms: platform::list(pool).await?,
         tags: tag::list(pool).await?,
         voice_actors: voice_actor::list(pool).await?,
-        animes: animes.items,
+        animes: anime::all(pool).await?,
         settings,
     })
 }
@@ -160,6 +151,33 @@ mod tests {
     use super::*;
     use crate::db;
     use crate::models::{AnimeInput, CharacterInput, PlatformInput, Status, VoiceActorInput};
+
+    #[tokio::test]
+    async fn snapshot_keeps_more_than_one_page_of_animes() {
+        let pool = db::memory().await;
+        for i in 0..101 {
+            let a = AnimeInput {
+                title: format!("A{i}"),
+                title_ja: None,
+                description: None,
+                user_comment: None,
+                rating: 3,
+                image_path: None,
+                seasons: 1,
+                status: Status::Watching,
+                release_ref_at: None,
+                release_ref_episode: None,
+                studio: None,
+                author: None,
+                platform_id: None,
+                url: None,
+                tag_ids: vec![],
+                characters: vec![],
+            };
+            anime::create(&pool, a).await.unwrap();
+        }
+        assert_eq!(snapshot(&pool).await.unwrap().animes.len(), 101);
+    }
 
     #[tokio::test]
     async fn export_then_import_roundtrips() {

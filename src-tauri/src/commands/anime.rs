@@ -362,6 +362,15 @@ pub async fn delete(pool: &SqlitePool, id: i32) -> Result<Vec<String>> {
     Ok(images)
 }
 
+/// Every anime, unpaginated: `list` caps pages at 100.
+pub async fn all(pool: &SqlitePool) -> Result<Vec<Anime>> {
+    let mut items: Vec<Anime> = sqlx::query_as(&format!("SELECT {COLUMNS} FROM animes ORDER BY id"))
+        .fetch_all(pool)
+        .await?;
+    attach(pool, &mut items).await?;
+    Ok(items)
+}
+
 /// Every favorite in its manual order, unpaginated so the whole list can be reordered.
 pub async fn favorites(pool: &SqlitePool) -> Result<Vec<Anime>> {
     let mut items: Vec<Anime> = sqlx::query_as(&format!(
