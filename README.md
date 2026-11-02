@@ -10,7 +10,7 @@ Desktop app (Windows, Linux) for tracking anime, 100% local: no network, no acco
 - Weekly release schedule (Monday → Sunday), computed from a reference episode.
 - 5 latest additions on the home page.
 - Paginated library with sorting and filters (status, platform, rating, tags).
-- Settings: platforms (name, URL, color), tags, language, JSON export/import of the database.
+- Settings: platforms (name, URL, color), tags, language, zip export/import of the database and its images.
 
 ## Stack
 
@@ -48,7 +48,7 @@ cd src-tauri && cargo test && cargo clippy
 - Database: `shiori.db` in the app data folder (`app_data_dir`, e.g. `~/.local/share/app.shiori.library/` on Linux, `%APPDATA%\app.shiori.library\` on Windows).
 - Images: `images/` subfolder of the same folder.
 - SQL migrations: `src-tauri/migrations/`, applied at startup.
-- The JSON export does not include images, only their file names. Back up the `images/` folder too.
+- The zip export contains the data (`data.json`) and every image it uses. Importing replaces all data and deletes images the backup does not use. Older `.json` backups can no longer be imported.
 
 ## Structure
 

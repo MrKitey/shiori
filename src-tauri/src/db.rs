@@ -7,6 +7,8 @@ use crate::error::Result;
 
 pub struct AppState {
     pub pool: SqlitePool,
+    /// Holds the database and `images_dir`.
+    pub data_dir: PathBuf,
     pub images_dir: PathBuf,
 }
 

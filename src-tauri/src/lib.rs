@@ -37,6 +37,8 @@ fn specta_builder() -> Builder<tauri::Wry> {
         image::images_dir,
         settings::get_settings,
         settings::set_setting,
+        settings::data_dir,
+        settings::open_data_dir,
         backup::export_data,
         backup::import_data,
     ])
@@ -63,6 +65,7 @@ pub fn run() {
             app.manage(db::AppState {
                 pool,
                 images_dir: data_dir.join("images"),
+                data_dir,
             });
             Ok(())
         })

@@ -15,7 +15,7 @@ pub fn thumb_name(name: &str) -> String {
     format!("{}_thumb.webp", name.trim_end_matches(".webp"))
 }
 
-fn is_bare_name(name: &str) -> bool {
+pub fn is_bare_name(name: &str) -> bool {
     !name.contains(['/', '\\']) && !name.contains("..")
 }
 

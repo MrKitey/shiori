@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { Check, Pencil, Plus, Search, Trash2, X } from "lucide-react";
-import { type FormEvent, useRef, useState } from "react";
+import { type SubmitEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { commands } from "@/bindings";
@@ -48,7 +48,7 @@ function VoiceActorForm({
       toast.error(t("common.error", { message: (e as Error).message }));
     }
   };
-  const submit = async (e: FormEvent) => {
+  const submit = async (e: SubmitEvent) => {
     e.preventDefault();
     if (!v.lastName.trim() || !v.firstName.trim()) return;
     await onSubmit(v);

@@ -39,7 +39,7 @@ function VoiceActorPicker({
       <Popover.Trigger className="btn-outline w-56 shrink-0 justify-start" aria-label={t("anime.voiceActor")}>
         {selected ? (
           <>
-            <AnimeImage name={selected.imagePath} alt="" thumb className="size-[30px] shrink-0 rounded" />
+            <AnimeImage name={selected.imagePath} alt="" thumb className="size-7.5 shrink-0 rounded" />
             <span className="truncate">{voiceActorName(selected)}</span>
           </>
         ) : (
@@ -73,7 +73,7 @@ function VoiceActorPicker({
             )}
             {options.map((v) => (
               <button key={v.id} type="button" className={optionClass} onClick={() => pick(v.id)}>
-                <AnimeImage name={v.imagePath} alt="" thumb className="size-[30px] shrink-0 rounded" />
+                <AnimeImage name={v.imagePath} alt="" thumb className="size-7.5 shrink-0 rounded" />
                 <span className="truncate">{voiceActorName(v)}</span>
               </button>
             ))}

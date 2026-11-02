@@ -1,7 +1,7 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { open as openFile, save as saveFile } from "@tauri-apps/plugin-dialog";
-import { Check, Download, Pencil, Plus, Trash2, Upload, X } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { Check, Download, FolderOpen, Pencil, Plus, Trash2, Upload, X } from "lucide-react";
+import { type SubmitEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { commands } from "@/bindings";
@@ -26,7 +26,7 @@ function PlatformForm({
 }) {
   const { t } = useTranslation();
   const [p, setP] = useState(initial);
-  const submit = async (e: FormEvent) => {
+  const submit = async (e: SubmitEvent) => {
     e.preventDefault();
     if (!p.name.trim()) return;
     await onSubmit({ ...p, url: p.url?.trim() || null });
@@ -257,7 +257,30 @@ function TagsSection() {
   );
 }
 
-const JSON_FILTER = [{ name: "JSON", extensions: ["json"] }];
+function DataDirSection() {
+  const { t } = useTranslation();
+  const { data: dir } = useQuery({ queryKey: ["dataDir"], queryFn: () => commands.dataDir() });
+  const open = useMutation({ mutationFn: () => unwrap(commands.openDataDir()) });
+
+  return (
+    <Section title={t("settings.dataDir")}>
+      <p className="mb-4 text-ink-muted">{t("settings.dataDirHint")}</p>
+      <div className="flex items-center gap-2">
+        <input
+          readOnly
+          className="field max-w-2xl py-1.5 font-mono text-caption"
+          aria-label={t("settings.dataDir")}
+          value={dir ?? ""}
+        />
+        <button type="button" className="btn-outline" onClick={() => open.mutate()}>
+          <FolderOpen size={16} /> {t("settings.openDataDir")}
+        </button>
+      </div>
+    </Section>
+  );
+}
+
+const ZIP_FILTER = [{ name: "Zip", extensions: ["zip"] }];
 
 function BackupSection() {
   const { t } = useTranslation();
@@ -266,8 +289,8 @@ function BackupSection() {
 
   const exportData = async () => {
     const dest = await saveFile({
-      defaultPath: `shiori-${new Date().toISOString().slice(0, 10)}.json`,
-      filters: JSON_FILTER,
+      defaultPath: `shiori-${new Date().toISOString().slice(0, 10)}.zip`,
+      filters: ZIP_FILTER,
     });
     if (!dest) return;
     try {
@@ -299,7 +322,7 @@ function BackupSection() {
           type="button"
           className="btn-outline"
           onClick={async () => {
-            const src = await openFile({ multiple: false, filters: JSON_FILTER });
+            const src = await openFile({ multiple: false, filters: ZIP_FILTER });
             if (src) setPending(src);
           }}
         >
@@ -327,6 +350,7 @@ export function SettingsPage() {
       <PlatformsSection />
       <TagsSection />
       <VoiceActorsSection />
+      <DataDirSection />
       <BackupSection />
     </>
   );

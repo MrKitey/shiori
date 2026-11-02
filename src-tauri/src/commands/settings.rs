@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use sqlx::SqlitePool;
 use tauri::State;
+use tauri_plugin_opener::OpenerExt;
 
 use crate::db::AppState;
 use crate::error::{to_cmd, Result};
@@ -22,6 +23,21 @@ pub async fn set(pool: &SqlitePool, key: &str, value: &str) -> Result<()> {
     .execute(pool)
     .await?;
     Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn data_dir(state: State<'_, AppState>) -> String {
+    state.data_dir.to_string_lossy().into_owned()
+}
+
+/// Takes no path, so the frontend cannot open anything but the data folder.
+#[tauri::command]
+#[specta::specta]
+pub fn open_data_dir(app: tauri::AppHandle, state: State<'_, AppState>) -> std::result::Result<(), String> {
+    app.opener()
+        .open_path(state.data_dir.to_string_lossy(), None::<&str>)
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]

@@ -10,7 +10,7 @@ Application desktop (Windows, Linux) de suivi d'animés, 100 % locale : pas de r
 - Planning hebdomadaire des sorties (lundi → dimanche), calculé à partir d'un épisode de référence.
 - 5 derniers ajouts sur l'accueil.
 - Bibliothèque paginée, triable et filtrable (statut, plateforme, note, tags).
-- Paramètres : plateformes (nom, URL, couleur), tags, langue, export/import JSON de la base.
+- Paramètres : plateformes (nom, URL, couleur), tags, langue, export/import zip de la base et de ses images.
 
 ## Stack
 
@@ -48,7 +48,7 @@ cd src-tauri && cargo test && cargo clippy
 - Base : `shiori.db` dans le dossier de données de l'app (`app_data_dir`, ex. `~/.local/share/app.shiori.library/` sous Linux, `%APPDATA%\app.shiori.library\` sous Windows).
 - Images : sous-dossier `images/` du même dossier.
 - Migrations SQL : `src-tauri/migrations/`, appliquées au démarrage.
-- L'export JSON ne contient pas les images, seulement leurs noms de fichier. Sauvegardez aussi le dossier `images/`.
+- L'export zip contient les données (`data.json`) et toutes les images utilisées. L'import remplace toutes les données et supprime les images que la sauvegarde n'utilise pas. Les anciennes sauvegardes `.json` ne sont plus importables.
 
 ## Structure
 

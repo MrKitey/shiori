@@ -32,8 +32,10 @@ export const commands = {
 	imagesDir: () => __TAURI_INVOKE<string>("images_dir"),
 	getSettings: () => typedError<{ [key in string]: string }, string>(__TAURI_INVOKE("get_settings")),
 	setSetting: (key: string, value: string) => typedError<null, string>(__TAURI_INVOKE("set_setting", { key, value })),
+	dataDir: () => __TAURI_INVOKE<string>("data_dir"),
+	/**  Takes no path, so the frontend cannot open anything but the data folder. */
+	openDataDir: () => typedError<null, string>(__TAURI_INVOKE("open_data_dir")),
 	exportData: (destPath: string) => typedError<null, string>(__TAURI_INVOKE("export_data", { destPath })),
-	/**  Images are not part of the backup: restored animes keep their image file names. */
 	importData: (srcPath: string) => typedError<null, string>(__TAURI_INVOKE("import_data", { srcPath })),
 };
 

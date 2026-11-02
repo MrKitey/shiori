@@ -153,7 +153,7 @@ export function AnimeFormDialog({ anime, onClose }: { anime: Anime | null; onClo
       open
       onOpenChange={(o) => !o && close()}
       title={t(anime ? "anime.editTitle" : "anime.new")}
-      className="max-w-3xl"
+      className="max-w-4xl"
     >
       <form
         onSubmit={handleSubmit((v) => save.mutate(toInput(v)))}
@@ -171,7 +171,7 @@ export function AnimeFormDialog({ anime, onClose }: { anime: Anime | null; onClo
             <AnimeImage
               name={imagePath}
               alt={t("anime.image")}
-              className="aspect-[2/3] w-full rounded-md border border-line"
+              className="aspect-2/3 w-full rounded-md border border-line"
             />
           </button>
           <button type="button" className="btn-outline" onClick={chooseCover} disabled={importing}>

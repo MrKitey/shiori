@@ -1,6 +1,14 @@
+use std::collections::HashSet;
+use std::fs::File;
+use std::io::{Read, Write};
+use std::path::Path;
+
 use sqlx::SqlitePool;
 use tauri::State;
+use zip::write::SimpleFileOptions;
+use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
+use crate::commands::image::{is_bare_name, thumb_name};
 use crate::commands::{anime, platform, settings, tag, voice_actor};
 use crate::db::AppState;
 use crate::error::{invalid, to_cmd, Result};
@@ -122,28 +130,101 @@ pub async fn restore(pool: &SqlitePool, b: Backup) -> Result<()> {
     Ok(())
 }
 
-async fn export(pool: &SqlitePool, dest: &str) -> Result<()> {
-    let json = serde_json::to_vec_pretty(&snapshot(pool).await?)?;
-    std::fs::write(dest, json)?;
+const DATA: &str = "data.json";
+const IMAGES: &str = "images/";
+/// Images are at most a few MB: anything bigger is not ours.
+const MAX_IMAGE_BYTES: u64 = 50 * 1024 * 1024;
+
+/// Every image file the backup references, thumbnails included.
+fn image_files(b: &Backup) -> Result<HashSet<String>> {
+    let names = b
+        .animes
+        .iter()
+        .flat_map(|a| {
+            a.image_path
+                .iter()
+                .chain(a.characters.iter().filter_map(|c| c.image_path.as_ref()))
+        })
+        .chain(b.voice_actors.iter().filter_map(|v| v.image_path.as_ref()));
+    let mut files = HashSet::new();
+    for name in names {
+        if !is_bare_name(name) {
+            return Err(invalid(format!("invalid image name {name}")));
+        }
+        files.insert(name.clone());
+        files.insert(thumb_name(name));
+    }
+    Ok(files)
+}
+
+/// Zip with `data.json` and the image files it references.
+async fn export(pool: &SqlitePool, images_dir: &Path, dest: &str) -> Result<()> {
+    let b = snapshot(pool).await?;
+    let mut zip = ZipWriter::new(File::create(dest)?);
+    zip.start_file(DATA, SimpleFileOptions::default())?;
+    zip.write_all(&serde_json::to_vec_pretty(&b)?)?;
+    // WebP is already compressed.
+    let stored = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+    let mut files: Vec<_> = image_files(&b)?.into_iter().collect();
+    files.sort();
+    for name in files {
+        let Ok(mut f) = File::open(images_dir.join(&name)) else {
+            continue; // a missing file must not block the backup
+        };
+        zip.start_file(format!("{IMAGES}{name}"), stored)?;
+        std::io::copy(&mut f, &mut zip)?;
+    }
+    zip.finish()?;
     Ok(())
 }
 
-async fn import(pool: &SqlitePool, src: &str) -> Result<()> {
-    let b: Backup = serde_json::from_slice(&std::fs::read(src)?)?;
-    restore(pool, b).await
+/// Replaces the database with the zip content, then deletes the images it no longer uses.
+async fn import(pool: &SqlitePool, images_dir: &Path, src: &str) -> Result<()> {
+    let mut zip = ZipArchive::new(File::open(src)?)?;
+    let mut json = Vec::new();
+    zip.by_name(DATA)?.read_to_end(&mut json)?;
+    let b: Backup = serde_json::from_slice(&json)?;
+    let keep = image_files(&b)?;
+
+    // Images first, so the restored rows never point to missing files.
+    std::fs::create_dir_all(images_dir)?;
+    for i in 0..zip.len() {
+        let mut entry = zip.by_index(i)?;
+        let Some(name) = entry.name()?.strip_prefix(IMAGES).map(str::to_string) else {
+            continue;
+        };
+        // Only files the data references: no path tricks, no extras.
+        if !keep.contains(&name) {
+            continue;
+        }
+        if entry.size() > MAX_IMAGE_BYTES {
+            return Err(invalid(format!("image too large {name}")));
+        }
+        let mut out = File::create(images_dir.join(&name))?;
+        std::io::copy(&mut (&mut entry).take(MAX_IMAGE_BYTES), &mut out)?;
+    }
+
+    restore(pool, b).await?;
+
+    for f in std::fs::read_dir(images_dir)?.flatten() {
+        let name = f.file_name().to_string_lossy().into_owned();
+        if f.path().is_file() && !keep.contains(&name) {
+            let _ = std::fs::remove_file(f.path());
+        }
+    }
+    Ok(())
 }
 
 #[tauri::command]
 #[specta::specta]
 pub async fn export_data(state: State<'_, AppState>, dest_path: String) -> std::result::Result<(), String> {
-    to_cmd(export(&state.pool, &dest_path).await)
+    to_cmd(export(&state.pool, &state.images_dir, &dest_path).await)
 }
 
-/// Images are not part of the backup: restored animes keep their image file names.
 #[tauri::command]
 #[specta::specta]
 pub async fn import_data(state: State<'_, AppState>, src_path: String) -> std::result::Result<(), String> {
-    to_cmd(import(&state.pool, &src_path).await)
+    to_cmd(import(&state.pool, &state.images_dir, &src_path).await)
 }
 
 #[cfg(test)]
@@ -151,6 +232,55 @@ mod tests {
     use super::*;
     use crate::db;
     use crate::models::{AnimeInput, CharacterInput, PlatformInput, Status, VoiceActorInput};
+
+    #[tokio::test]
+    async fn zip_roundtrip_restores_images_and_drops_orphans() {
+        let dir = std::env::temp_dir().join(format!("shiori-backup-{}", uuid::Uuid::new_v4()));
+        let (src_images, dst_images) = (dir.join("src"), dir.join("dst"));
+        std::fs::create_dir_all(&src_images).unwrap();
+        std::fs::create_dir_all(&dst_images).unwrap();
+        for f in ["v.webp", "v_thumb.webp", "unused.webp"] {
+            std::fs::write(src_images.join(f), f).unwrap();
+        }
+        std::fs::write(dst_images.join("old.webp"), "old").unwrap();
+
+        let pool = db::memory().await;
+        voice_actor::create(
+            &pool,
+            VoiceActorInput {
+                last_name: "L".into(),
+                first_name: "F".into(),
+                image_path: Some("v.webp".into()),
+            },
+        )
+        .await
+        .unwrap();
+        let zip_path = dir.join("b.zip");
+        let zip_str = zip_path.to_str().unwrap();
+        export(&pool, &src_images, zip_str).await.unwrap();
+
+        let other = db::memory().await;
+        import(&other, &dst_images, zip_str).await.unwrap();
+        assert_eq!(std::fs::read_to_string(dst_images.join("v.webp")).unwrap(), "v.webp");
+        assert!(dst_images.join("v_thumb.webp").exists());
+        assert!(!dst_images.join("unused.webp").exists());
+        assert!(!dst_images.join("old.webp").exists());
+        assert_eq!(voice_actor::list(&other).await.unwrap().len(), 1);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[tokio::test]
+    async fn rejects_image_names_with_paths() {
+        let pool = db::memory().await;
+        let mut b = snapshot(&pool).await.unwrap();
+        b.voice_actors.push(crate::models::VoiceActor {
+            id: 1,
+            last_name: "L".into(),
+            first_name: "F".into(),
+            image_path: Some("../evil.webp".into()),
+        });
+        assert!(image_files(&b).is_err());
+    }
 
     #[tokio::test]
     async fn snapshot_keeps_more_than_one_page_of_animes() {
