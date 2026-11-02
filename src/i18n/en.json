@@ -1,5 +1,7 @@
 {
   "header": {
+    "theme": "Theme: {{mode}}",
+    "themeMode": { "system": "system", "light": "light", "dark": "dark" },
     "favorites": "Favorites",
     "search": "Search a title…",
     "add": "Add anime",

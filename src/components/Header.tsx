@@ -1,12 +1,13 @@
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Bookmark, Plus, Search, Settings } from "lucide-react";
+import { Bookmark, Moon, Plus, Search, Settings, Sun, SunMoon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands } from "@/bindings";
 import { useAnimeDialogs } from "@/features/anime/AnimeDialogs";
 import { LANGUAGES } from "@/i18n";
 import { ANIMES, unwrap } from "@/lib/api";
+import { setThemeMode, THEME_MODES, THEME_SETTING, useTheme } from "@/lib/theme";
 import { AnimeImage } from "./ui";
 
 const FLAGS: Record<(typeof LANGUAGES)[number], string> = { fr: "🇫🇷", en: "🇬🇧" };
@@ -30,6 +31,32 @@ export function LanguageSelect({ className = "" }: { className?: string }) {
         </option>
       ))}
     </select>
+  );
+}
+
+const THEME_ICONS = { system: SunMoon, light: Sun, dark: Moon };
+
+/** Cycles system, light, dark. */
+function ThemeSwitcher() {
+  const { t } = useTranslation();
+  const { mode } = useTheme();
+  const save = useMutation({ mutationFn: (m: string) => unwrap(commands.setSetting(THEME_SETTING, m)) });
+  const next = THEME_MODES[(THEME_MODES.indexOf(mode) + 1) % THEME_MODES.length];
+  const Icon = THEME_ICONS[mode];
+  const label = t("header.theme", { mode: t(`header.themeMode.${mode}`) });
+  return (
+    <button
+      type="button"
+      className="btn-ghost"
+      aria-label={label}
+      title={label}
+      onClick={() => {
+        setThemeMode(next);
+        save.mutate(next);
+      }}
+    >
+      <Icon size={18} />
+    </button>
   );
 }
 
@@ -106,10 +133,10 @@ export function Header() {
             </ul>
           )}
         </div>
+        <Link to="/favorites" className="btn-ghost shrink-0" activeProps={{ className: "text-brand" }}>
+          <Bookmark size={18} /> {t("header.favorites")}
+        </Link>
         <div className="ml-auto flex items-center gap-2">
-          <Link to="/favorites" className="btn-ghost" activeProps={{ className: "text-brand" }}>
-            <Bookmark size={18} /> {t("header.favorites")}
-          </Link>
           <button type="button" className="btn-primary" onClick={dialogs.create}>
             <Plus size={16} /> {t("header.add")}
           </button>
@@ -123,6 +150,7 @@ export function Header() {
           >
             <Settings size={18} />
           </Link>
+          <ThemeSwitcher />
         </div>
       </div>
     </header>
