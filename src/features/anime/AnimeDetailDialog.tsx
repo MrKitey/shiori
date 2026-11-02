@@ -111,7 +111,7 @@ export function AnimeDetailDialog({ id, onClose }: { id: number; onClose: () => 
                     return (
                       <li key={c.id} className="flex items-center gap-2 rounded-md border border-line p-2">
                         <AnimeImage name={c.imagePath} alt="" thumb className="size-10 shrink-0 rounded" />
-                        <span className="min-w-0 flex-1 wrap-break-words">
+                        <span className="min-w-0 flex-1 wrap-break-word">
                           <span className="block">{c.name}</span>
                           {va && (
                             <span className="block text-right text-caption text-ink-muted">
