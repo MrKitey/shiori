@@ -57,7 +57,7 @@ export function Header() {
       <div className="mx-auto flex max-w-[1600px] items-center gap-4 px-6 py-3">
         <Link to="/" search={{}} className="flex items-baseline gap-2" aria-label={t("header.home")}>
           <span className="text-title text-brand">Shiori</span>
-          <span lang="ja" className="text-caption text-ink-muted">
+          <span lang="ja" className="text-ink-muted">
             栞
           </span>
         </Link>
