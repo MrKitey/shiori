@@ -107,6 +107,9 @@ export function Header() {
           )}
         </div>
         <div className="ml-auto flex items-center gap-2">
+          <button type="button" className="btn-primary" onClick={dialogs.create}>
+            <Plus size={16} /> {t("header.add")}
+          </button>
           <LanguageSelect />
           <Link
             to="/settings"
@@ -117,9 +120,6 @@ export function Header() {
           >
             <Settings size={18} />
           </Link>
-          <button type="button" className="btn-primary" onClick={dialogs.create}>
-            <Plus size={16} /> {t("header.add")}
-          </button>
         </div>
       </div>
     </header>
