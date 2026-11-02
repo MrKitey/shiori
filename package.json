@@ -13,6 +13,8 @@
     "format": "biome format --write ."
   },
   "dependencies": {
+    "@dnd-kit/helpers": "^0.5.3",
+    "@dnd-kit/react": "^0.5.3",
     "@fontsource/dela-gothic-one": "^5.3.0",
     "@fontsource/zen-kaku-gothic-new": "^5.3.1",
     "@hookform/resolvers": "^6.0.2",

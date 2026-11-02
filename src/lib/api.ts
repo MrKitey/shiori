@@ -1,4 +1,4 @@
-import { QueryClient, useQuery } from "@tanstack/react-query";
+import { QueryClient, useMutation, useQuery } from "@tanstack/react-query";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { open as openFile } from "@tauri-apps/plugin-dialog";
 import { toast } from "sonner";
@@ -47,6 +47,14 @@ export function usePlatforms() {
 
 export function useTags() {
   return useQuery({ queryKey: ["tags"], queryFn: () => unwrap(commands.listTags()) });
+}
+
+export function useToggleFavorite() {
+  return useMutation({
+    mutationFn: ({ id, favorite }: { id: number; favorite: boolean }) =>
+      unwrap(commands.setAnimeFavorite(id, favorite)),
+    onSuccess: invalidateAll,
+  });
 }
 
 export function useVoiceActors() {

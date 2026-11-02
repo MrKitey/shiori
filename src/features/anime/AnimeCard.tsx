@@ -1,14 +1,17 @@
-import { EllipsisVertical, Pencil, Trash2 } from "lucide-react";
+import { Bookmark, EllipsisVertical, Pencil, Trash2 } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { useTranslation } from "react-i18next";
 import { AnimeImage, PlatformDot, Stars, StatusBadge } from "@/components/ui";
-import { type Anime, usePlatforms } from "@/lib/api";
+import { type Anime, usePlatforms, useToggleFavorite } from "@/lib/api";
 import { useAnimeDialogs } from "./AnimeDialogs";
 
 export function AnimeCard({ anime }: { anime: Anime }) {
   const { t } = useTranslation();
   const dialogs = useAnimeDialogs();
   const platform = usePlatforms().data?.find((p) => p.id === anime.platformId);
+  const toggleFavorite = useToggleFavorite();
+  const favorite = anime.favoritePosition != null;
+  const favoriteLabel = t(favorite ? "favorites.remove" : "favorites.add", { title: anime.title });
 
   return (
     <article className="group relative flex min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-surface-200 transition-colors hover:border-brand">
@@ -34,6 +37,18 @@ export function AnimeCard({ anime }: { anime: Anime }) {
             {anime.studio && <span className="truncate">{anime.studio}</span>}
           </div>
         </div>
+      </button>
+
+      <button
+        type="button"
+        aria-pressed={favorite}
+        aria-label={favoriteLabel}
+        title={favoriteLabel}
+        disabled={toggleFavorite.isPending}
+        onClick={() => toggleFavorite.mutate({ id: anime.id, favorite: !favorite })}
+        className="btn absolute top-2 left-2 bg-surface-100/80 p-1.5 text-brand"
+      >
+        <Bookmark size={16} fill={favorite ? "currentColor" : "none"} />
       </button>
 
       <DropdownMenu.Root>

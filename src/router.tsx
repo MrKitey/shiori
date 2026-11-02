@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-router";
 import { Header } from "@/components/Header";
 import { AnimeDialogsProvider } from "@/features/anime/AnimeDialogs";
+import { FavoritesPage } from "@/features/favorites/FavoritesPage";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { HomePage } from "@/routes/HomePage";
 
@@ -35,9 +36,15 @@ const settingsRoute = createRoute({
   component: SettingsPage,
 });
 
+const favoritesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/favorites",
+  component: FavoritesPage,
+});
+
 // Hash history: the bundled app is served from a single index.html.
 export const router = createRouter({
-  routeTree: rootRoute.addChildren([homeRoute, settingsRoute]),
+  routeTree: rootRoute.addChildren([homeRoute, favoritesRoute, settingsRoute]),
   history: createHashHistory(),
 });
 

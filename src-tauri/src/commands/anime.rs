@@ -9,7 +9,7 @@ use crate::error::{invalid, to_cmd, Error, Result};
 use crate::models::{Anime, AnimeInput, AnimeQuery, Character, CharacterInput, Page, SortDir, SortKey, Tag};
 
 const COLUMNS: &str = "id, title, title_ja, description, user_comment, rating, image_path, seasons, status, \
-     created_at, updated_at, release_ref_at, release_ref_episode, studio, author, platform_id, url";
+     created_at, updated_at, release_ref_at, release_ref_episode, studio, author, platform_id, url, favorite_position";
 
 /// Julian day of the next (or current-day) occurrence of the reference episode, in local time.
 const NEXT_RELEASE: &str = "(julianday(release_ref_at) + 7 * (CASE \
@@ -168,6 +168,9 @@ fn push_filters(qb: &mut QueryBuilder<'_, Sqlite>, q: &AnimeQuery) {
             .push_bind(escape_like(s))
             .push(" ESCAPE '\\'");
     }
+    if q.favorites {
+        qb.push(" AND favorite_position IS NOT NULL");
+    }
 }
 
 pub async fn list(pool: &SqlitePool, mut q: AnimeQuery) -> Result<Page<Anime>> {
@@ -193,6 +196,7 @@ pub async fn list(pool: &SqlitePool, mut q: AnimeQuery) -> Result<Page<Anime>> {
         SortKey::Rating => format!("rating {dir}"),
         // Animes without an upcoming release always go last.
         SortKey::NextRelease => format!("(release_ref_at IS NULL OR status <> 'watching'), {NEXT_RELEASE} {dir}"),
+        SortKey::Favorite => format!("favorite_position {dir}, title COLLATE NOCASE {dir}"),
     };
     qb.push(format!(" ORDER BY {order}, id {dir} LIMIT "))
         .push_bind(per_page)
@@ -356,6 +360,67 @@ pub async fn delete(pool: &SqlitePool, id: i32) -> Result<Vec<String>> {
         .execute(pool)
         .await?;
     Ok(images)
+}
+
+/// Every favorite in its manual order, unpaginated so the whole list can be reordered.
+pub async fn favorites(pool: &SqlitePool) -> Result<Vec<Anime>> {
+    let mut items: Vec<Anime> = sqlx::query_as(&format!(
+        "SELECT {COLUMNS} FROM animes WHERE favorite_position IS NOT NULL \
+         ORDER BY favorite_position, title COLLATE NOCASE, id"
+    ))
+    .fetch_all(pool)
+    .await?;
+    attach(pool, &mut items).await?;
+    Ok(items)
+}
+
+/// A new favorite goes to the end of the list.
+pub async fn set_favorite(pool: &SqlitePool, id: i32, favorite: bool) -> Result<()> {
+    let sql = if favorite {
+        "UPDATE animes SET favorite_position = \
+         (SELECT COALESCE(MAX(favorite_position), -1) + 1 FROM animes) \
+         WHERE id = ? AND favorite_position IS NULL"
+    } else {
+        "UPDATE animes SET favorite_position = NULL WHERE id = ?"
+    };
+    sqlx::query(sql).bind(id).execute(pool).await?;
+    Ok(())
+}
+
+/// `ids` is the whole favorites list in its new order.
+pub async fn reorder_favorites(pool: &SqlitePool, ids: &[i32]) -> Result<()> {
+    let mut tx = pool.begin().await?;
+    for (position, id) in ids.iter().enumerate() {
+        sqlx::query("UPDATE animes SET favorite_position = ? WHERE id = ? AND favorite_position IS NOT NULL")
+            .bind(position as i32)
+            .bind(id)
+            .execute(&mut *tx)
+            .await?;
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn list_favorites(state: State<'_, AppState>) -> std::result::Result<Vec<Anime>, String> {
+    to_cmd(favorites(&state.pool).await)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn set_anime_favorite(
+    state: State<'_, AppState>,
+    id: i32,
+    favorite: bool,
+) -> std::result::Result<(), String> {
+    to_cmd(set_favorite(&state.pool, id, favorite).await)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn reorder_anime_favorites(state: State<'_, AppState>, ids: Vec<i32>) -> std::result::Result<(), String> {
+    to_cmd(reorder_favorites(&state.pool, &ids).await)
 }
 
 #[tauri::command]
@@ -593,6 +658,37 @@ mod tests {
         }
         let c = schedule_candidates(&pool).await.unwrap();
         assert_eq!(c.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn favorites_append_reorder_and_remove() {
+        let pool = db::memory().await;
+        let a = create(&pool, input("A")).await.unwrap();
+        let b = create(&pool, input("B")).await.unwrap();
+        create(&pool, input("C")).await.unwrap();
+        let favs = |pool: SqlitePool| async move {
+            let q = AnimeQuery {
+                favorites: true,
+                sort: SortKey::Favorite,
+                dir: SortDir::Asc,
+                ..query(10)
+            };
+            let r = list(&pool, q).await.unwrap();
+            r.items.into_iter().map(|x| x.title).collect::<Vec<_>>()
+        };
+        set_favorite(&pool, b.id, true).await.unwrap();
+        set_favorite(&pool, a.id, true).await.unwrap();
+        set_favorite(&pool, b.id, true).await.unwrap(); // already a favorite: keeps its rank
+        assert_eq!(favs(pool.clone()).await, ["B", "A"]);
+
+        reorder_favorites(&pool, &[a.id, b.id]).await.unwrap();
+        assert_eq!(favs(pool.clone()).await, ["A", "B"]);
+        let all: Vec<_> = favorites(&pool).await.unwrap().into_iter().map(|x| x.title).collect();
+        assert_eq!(all, ["A", "B"]);
+
+        set_favorite(&pool, a.id, false).await.unwrap();
+        assert_eq!(favs(pool.clone()).await, ["B"]);
+        assert_eq!(get(&pool, a.id).await.unwrap().favorite_position, None);
     }
 
     #[tokio::test]

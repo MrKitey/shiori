@@ -92,6 +92,8 @@ pub struct Anime {
     pub platform_id: Option<i32>,
     /// Direct link to the anime on its platform.
     pub url: Option<String>,
+    /// Rank in the favorites list, `None` when not a favorite.
+    pub favorite_position: Option<i32>,
     #[sqlx(skip)]
     pub tags: Vec<Tag>,
     /// Missing in backups made before characters existed.
@@ -132,6 +134,8 @@ pub enum SortKey {
     Title,
     Rating,
     NextRelease,
+    /// Manual favorites order.
+    Favorite,
 }
 
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, Type)]
@@ -152,6 +156,8 @@ pub struct AnimeQuery {
     pub tag_ids: Vec<i32>,
     pub min_rating: Option<i32>,
     pub studio: Option<String>,
+    /// Only favorites.
+    pub favorites: bool,
     pub sort: SortKey,
     pub dir: SortDir,
     /// 1-based.

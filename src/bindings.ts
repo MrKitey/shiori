@@ -11,6 +11,9 @@ export const commands = {
 	createAnime: (input: AnimeInput_Deserialize) => typedError<Anime_Serialize, string>(__TAURI_INVOKE("create_anime", { input })),
 	updateAnime: (id: number, input: AnimeInput_Deserialize) => typedError<Anime_Serialize, string>(__TAURI_INVOKE("update_anime", { id, input })),
 	deleteAnime: (id: number) => typedError<null, string>(__TAURI_INVOKE("delete_anime", { id })),
+	listFavorites: () => typedError<Anime_Serialize[], string>(__TAURI_INVOKE("list_favorites")),
+	setAnimeFavorite: (id: number, favorite: boolean) => typedError<null, string>(__TAURI_INVOKE("set_anime_favorite", { id, favorite })),
+	reorderAnimeFavorites: (ids: number[]) => typedError<null, string>(__TAURI_INVOKE("reorder_anime_favorites", { ids })),
 	listPlatforms: () => typedError<Platform_Serialize[], string>(__TAURI_INVOKE("list_platforms")),
 	createPlatform: (input: PlatformInput_Deserialize) => typedError<Platform_Serialize, string>(__TAURI_INVOKE("create_platform", { input })),
 	updatePlatform: (id: number, input: PlatformInput_Deserialize) => typedError<Platform_Serialize, string>(__TAURI_INVOKE("update_platform", { id, input })),
@@ -91,6 +94,8 @@ export type AnimeQuery_Deserialize = {
 	tagIds?: number[],
 	minRating?: number | null,
 	studio?: string | null,
+	/**  Only favorites. */
+	favorites?: boolean,
 	sort?: SortKey,
 	dir?: SortDir,
 	/**  1-based. */
@@ -106,6 +111,8 @@ export type AnimeQuery_Serialize = {
 	tagIds: number[],
 	minRating: number | null,
 	studio: string | null,
+	/**  Only favorites. */
+	favorites: boolean,
 	sort: SortKey,
 	dir: SortDir,
 	/**  1-based. */
@@ -134,6 +141,8 @@ export type Anime_Deserialize = {
 	platformId?: number | null,
 	/**  Direct link to the anime on its platform. */
 	url?: string | null,
+	/**  Rank in the favorites list, `None` when not a favorite. */
+	favoritePosition?: number | null,
 	tags: Tag[],
 	/**  Missing in backups made before characters existed. */
 	characters?: Character_Deserialize[],
@@ -160,6 +169,8 @@ export type Anime_Serialize = {
 	platformId: number | null,
 	/**  Direct link to the anime on its platform. */
 	url: string | null,
+	/**  Rank in the favorites list, `None` when not a favorite. */
+	favoritePosition: number | null,
 	tags: Tag[],
 	/**  Missing in backups made before characters existed. */
 	characters: Character_Serialize[],
@@ -232,7 +243,9 @@ export type Platform_Serialize = {
 
 export type SortDir = "asc" | "desc";
 
-export type SortKey = "created_at" | "updated_at" | "title" | "rating" | "next_release";
+export type SortKey = "created_at" | "updated_at" | "title" | "rating" | "next_release" | 
+/**  Manual favorites order. */
+"favorite";
 
 export type Status = "watching" | "completed" | "waiting_next_season" | "dropped";
 

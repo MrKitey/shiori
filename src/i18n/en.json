@@ -1,5 +1,6 @@
 {
   "header": {
+    "favorites": "Favorites",
     "search": "Search a title…",
     "add": "Add anime",
     "settings": "Settings",
@@ -74,6 +75,13 @@
     "next": "Next week",
     "today": "Today",
     "empty": "Nothing this week. Give a watching anime a release date to see it here."
+  },
+  "favorites": {
+    "title": "Favorites",
+    "empty": "No favorites yet. Click the bookmark icon on an anime to add it.",
+    "add": "Add “{{title}}” to favorites",
+    "remove": "Remove “{{title}}” from favorites",
+    "move": "Move “{{title}}”"
   },
   "recent": { "title": "Recently added", "empty": "No anime yet." },
   "library": {

@@ -30,6 +30,7 @@ const anime = (id: number, title: string, releaseRefAt: string, releaseRefEpisod
   url: null,
   tags: [],
   characters: [],
+  favoritePosition: null,
 });
 
 vi.mock("@/bindings", () => ({

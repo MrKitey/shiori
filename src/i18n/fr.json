@@ -1,5 +1,6 @@
 {
   "header": {
+    "favorites": "Favoris",
     "search": "Rechercher un titre…",
     "add": "Ajouter un anime",
     "settings": "Paramètres",
@@ -74,6 +75,13 @@
     "next": "Semaine suivante",
     "today": "Aujourd'hui",
     "empty": "Rien cette semaine. Ajoute une date de sortie à un anime en cours pour le voir ici."
+  },
+  "favorites": {
+    "title": "Favoris",
+    "empty": "Aucun favori. Clique sur l'icône marque-page d'un anime pour l'ajouter.",
+    "add": "Ajouter « {{title}} » aux favoris",
+    "remove": "Retirer « {{title}} » des favoris",
+    "move": "Déplacer « {{title}} »"
   },
   "recent": { "title": "Derniers ajouts", "empty": "Aucun anime pour l'instant." },
   "library": {

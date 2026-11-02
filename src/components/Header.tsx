@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Plus, Search, Settings } from "lucide-react";
+import { Bookmark, Plus, Search, Settings } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands } from "@/bindings";
@@ -107,6 +107,9 @@ export function Header() {
           )}
         </div>
         <div className="ml-auto flex items-center gap-2">
+          <Link to="/favorites" className="btn-ghost" activeProps={{ className: "text-brand" }}>
+            <Bookmark size={18} /> {t("header.favorites")}
+          </Link>
           <button type="button" className="btn-primary" onClick={dialogs.create}>
             <Plus size={16} /> {t("header.add")}
           </button>
