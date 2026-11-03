@@ -14,13 +14,12 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: oven-sh/setup-bun@v2
         with:
-          version: 12
+          bun-version: 1.4.2
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: pnpm
       - name: Linux dependencies
         run: |
           sudo apt-get update
@@ -31,10 +30,10 @@ jobs:
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm exec tsc -p tsconfig.json
-      - run: pnpm test
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+      - run: bunx tsc -p tsconfig.json
+      - run: bun run test
       - run: cargo fmt --check
         working-directory: src-tauri
       - run: cargo clippy --all-targets -- -D warnings
@@ -51,13 +50,12 @@ jobs:
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: oven-sh/setup-bun@v2
         with:
-          version: 12
+          bun-version: 1.4.2
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: pnpm
       - name: Linux dependencies
         if: matrix.platform == 'ubuntu-22.04'
         run: |
@@ -67,7 +65,7 @@ jobs:
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
-      - run: pnpm install --frozen-lockfile
+      - run: bun install --frozen-lockfile
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
