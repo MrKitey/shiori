@@ -12,6 +12,8 @@ Application desktop (Windows, Linux) de suivi d'animés, 100 % locale : pas de r
 - Bibliothèque paginée, triable et filtrable (statut, plateforme, note, tags).
 - Paramètres : plateformes (nom, URL, couleur), tags, langue, export/import zip de la base et de ses images.
 
+[![1](images/1.png)](images/1.png)
+
 ## Stack
 
 - **Tauri 2** (Rust) + **SQLite** via `sqlx`, types TypeScript générés par `tauri-specta`
